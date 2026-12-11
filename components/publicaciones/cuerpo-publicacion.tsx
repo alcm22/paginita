@@ -3,6 +3,8 @@
 import { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { MenuOpciones } from "@/components/ui/menu-opciones";
+import { ModalConfirmacion } from "@/components/ui/modal-confirmacion";
 
 type Props = {
   publicacionId: string;
@@ -21,6 +23,7 @@ export function CuerpoPublicacion({
   const [editando, setEditando] = useState(false);
   const [contenido, setContenido] = useState(contenidoInicial);
   const [guardando, setGuardando] = useState(false);
+  const [confirmarEliminar, setConfirmarEliminar] = useState(false);
   const [eliminando, setEliminando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -54,11 +57,9 @@ export function CuerpoPublicacion({
   }
 
   async function eliminar() {
-    if (!window.confirm("¿Seguro que quieres eliminar esta publicación?")) {
-      return;
-    }
-
     setEliminando(true);
+    setError(null);
+
     try {
       const res = await fetch(`/api/publicaciones/${publicacionId}`, {
         method: "DELETE",
@@ -69,9 +70,12 @@ export function CuerpoPublicacion({
         throw new Error(data.error || "Error al eliminar");
       }
 
+      setConfirmarEliminar(false);
       router.refresh();
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : "Error al eliminar");
+      setError(err instanceof Error ? err.message : "Error al eliminar");
+      setConfirmarEliminar(false);
+    } finally {
       setEliminando(false);
     }
   }
@@ -87,7 +91,7 @@ export function CuerpoPublicacion({
           required
           className="pg-input"
         />
-        {error && <p className="text-xs text-red-400">{error}</p>}
+        {error && <p className="text-xs text-[#f5b4b4] m-0">{error}</p>}
         <div className="flex gap-2">
           <button
             type="submit"
@@ -101,6 +105,7 @@ export function CuerpoPublicacion({
             onClick={() => {
               setEditando(false);
               setContenido(contenidoInicial);
+              setError(null);
             }}
             className="pg-btn-secundario text-xs px-3 py-1.5"
           >
@@ -113,9 +118,34 @@ export function CuerpoPublicacion({
 
   return (
     <div className="mt-3">
-      {contenidoInicial && (
-        <p className="texto-publicacion">{contenidoInicial}</p>
-      )}
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex-1 min-w-0">
+          {contenidoInicial && (
+            <p className="texto-publicacion !mt-0">{contenidoInicial}</p>
+          )}
+        </div>
+
+        {esAutor && (
+          <MenuOpciones
+            etiquetaAria="Opciones de la publicación"
+            opciones={[
+              {
+                etiqueta: "Editar",
+                onClick: () => {
+                  setError(null);
+                  setEditando(true);
+                },
+              },
+              {
+                etiqueta: "Eliminar",
+                peligroso: true,
+                deshabilitado: eliminando,
+                onClick: () => setConfirmarEliminar(true),
+              },
+            ]}
+          />
+        )}
+      </div>
 
       {imagenUrl && (
         <div className="mt-3 rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--background)]">
@@ -130,25 +160,21 @@ export function CuerpoPublicacion({
         </div>
       )}
 
-      {esAutor && (
-        <div className="flex gap-4 mt-3 text-xs text-[var(--muted)]">
-          <button
-            type="button"
-            onClick={() => setEditando(true)}
-            className="hover:text-[var(--accent-strong)] cursor-pointer font-semibold"
-          >
-            Editar
-          </button>
-          <button
-            type="button"
-            onClick={eliminar}
-            disabled={eliminando}
-            className="hover:text-red-400 cursor-pointer disabled:opacity-50 font-semibold"
-          >
-            {eliminando ? "Eliminando..." : "Eliminar"}
-          </button>
-        </div>
+      {error && (
+        <p role="alert" className="pg-alerta-error text-xs mt-3 mb-0">
+          {error}
+        </p>
       )}
+
+      <ModalConfirmacion
+        abierto={confirmarEliminar}
+        titulo="Eliminar publicación"
+        descripcion="¿Seguro que quieres eliminar esta publicación? También se borrarán sus comentarios y me gusta."
+        textoConfirmar="Eliminar"
+        cargando={eliminando}
+        onConfirmar={() => void eliminar()}
+        onCancelar={() => setConfirmarEliminar(false)}
+      />
     </div>
   );
 }

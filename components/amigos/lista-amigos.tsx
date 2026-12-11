@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import Link from "next/link";
 import type { PerfilBasico } from "@/features/amigos/consultar-datos-amigos";
+import { ModalConfirmacion } from "@/components/ui/modal-confirmacion";
 
 type ListaAmigosProps = {
   amigos: PerfilBasico[];
@@ -11,23 +13,22 @@ type ListaAmigosProps = {
 
 export function ListaAmigos({ amigos }: ListaAmigosProps) {
   const router = useRouter();
+  const [amigoAConfirmar, setAmigoAConfirmar] = useState<{
+    id: string;
+    nombre: string;
+  } | null>(null);
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function eliminarAmigo(amigoId: string, nombre: string) {
-    const confirmado = window.confirm(
-      `¿Seguro que quieres eliminar a ${nombre} de tus amigos? Esta acción no se puede deshacer.`,
-    );
+  async function confirmarEliminarAmigo() {
+    if (!amigoAConfirmar) return;
 
-    if (!confirmado) {
-      return;
-    }
-
-    setEliminandoId(amigoId);
+    const { id } = amigoAConfirmar;
+    setEliminandoId(id);
     setError(null);
 
     try {
-      const res = await fetch(`/api/amigos/${amigoId}`, {
+      const res = await fetch(`/api/amigos/${id}`, {
         method: "DELETE",
       });
 
@@ -44,11 +45,13 @@ export function ListaAmigos({ amigos }: ListaAmigosProps) {
         throw new Error(mensaje);
       }
 
+      setAmigoAConfirmar(null);
       router.refresh();
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Error al eliminar la amistad.",
       );
+      setAmigoAConfirmar(null);
     } finally {
       setEliminandoId(null);
     }
@@ -74,13 +77,17 @@ export function ListaAmigos({ amigos }: ListaAmigosProps) {
             const ocupado = eliminandoId === amigo.id;
             return (
               <li key={amigo.id} className="tarjeta-amigo">
-                <div className="avatar-usuario">
+                <Link
+                  href={`/perfil/${amigo.username}`}
+                  className="avatar-usuario hover:opacity-85 transition-opacity"
+                >
                   {amigo.avatarUrl ? (
                     <Image
                       src={amigo.avatarUrl}
                       alt={`Foto de ${amigo.displayName}`}
                       width={48}
                       height={48}
+                      unoptimized
                       className="avatar-imagen"
                     />
                   ) : (
@@ -88,20 +95,30 @@ export function ListaAmigos({ amigos }: ListaAmigosProps) {
                       {amigo.displayName.charAt(0).toUpperCase()}
                     </span>
                   )}
-                </div>
+                </Link>
 
                 <div className="datos-usuario">
-                  <strong>{amigo.displayName}</strong>
-                  <span>@{amigo.username}</span>
+                  <Link
+                    href={`/perfil/${amigo.username}`}
+                    className="hover:underline block"
+                  >
+                    <strong>{amigo.displayName}</strong>
+                    <span>@{amigo.username}</span>
+                  </Link>
                 </div>
 
                 <div className="acciones-amigo">
                   <button
                     type="button"
                     disabled={ocupado}
-                    onClick={() => eliminarAmigo(amigo.id, amigo.displayName)}
+                    onClick={() =>
+                      setAmigoAConfirmar({
+                        id: amigo.id,
+                        nombre: amigo.displayName,
+                      })
+                    }
                   >
-                    {ocupado ? "Eliminando..." : "Eliminar de amigos"}
+                    {ocupado ? "Eliminando..." : "Eliminar"}
                   </button>
                 </div>
               </li>
@@ -109,6 +126,20 @@ export function ListaAmigos({ amigos }: ListaAmigosProps) {
           })}
         </ul>
       )}
+
+      <ModalConfirmacion
+        abierto={amigoAConfirmar !== null}
+        titulo="Eliminar amistad"
+        descripcion={
+          amigoAConfirmar
+            ? `¿Seguro que quieres eliminar a ${amigoAConfirmar.nombre} de tus amigos?`
+            : ""
+        }
+        textoConfirmar="Eliminar"
+        cargando={eliminandoId !== null}
+        onConfirmar={() => void confirmarEliminarAmigo()}
+        onCancelar={() => setAmigoAConfirmar(null)}
+      />
     </section>
   );
 }
