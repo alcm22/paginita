@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { FormularioEditarPerfil } from "@/components/perfil/formulario-editar-perfil";
 import { ListaBloqueados } from "@/components/perfil/lista-bloqueados";
 import { consultarUsuariosBloqueados } from "@/features/bloqueos/consultar-bloqueos";
+import { FormularioCambiarContrasena } from "@/components/perfil/formulario-cambiar-contrasena";
 
 export default async function ConfiguracionPage() {
   const session = await getServerSession(authOptions);
@@ -46,6 +47,8 @@ export default async function ConfiguracionPage() {
       <div className="pg-card p-6">
         <FormularioEditarPerfil usuario={usuario} />
       </div>
+
+      <FormularioCambiarContrasena />
 
       <ListaBloqueados bloqueados={bloqueados} />
     </section>

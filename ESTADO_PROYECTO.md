@@ -159,3 +159,15 @@ No marcar una funcionalidad como terminada sin comprobarla.
 - **Pendientes antes de publicar:**
   - Rotar la contraseña de Neon y actualizar `.env.local`.
   - Configurar variables de entorno (`DATABASE_URL`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL`) en el proveedor de despliegue (p. ej. Vercel).
+
+## Registro de trabajo - 14/12/2026 (Bloques 2, 3 y 4)
+
+- **Tareas realizadas:**
+  1. Integrada subida real de imágenes con Vercel Blob (compresión WebP en cliente, `/api/subir`, avatares, creación/edición de publicaciones y envío de imágenes en `/mensajes`).
+  2. Añadido contador de notificaciones sin leer en la barra lateral y móvil, vista individual `/publicaciones/[id]` y enlaces directos desde `/notificaciones`.
+  3. Añadido sistema de marcadores (`SavedPost`, botón Guardar y página `/guardados`), búsqueda en `/inicio` y paginación con "Cargar más".
+  4. Añadido bloqueo de usuarios (`UserBlock`, `/api/usuarios/bloquear`, botón en perfiles y gestión en `/configuracion`, filtrando feed, fotos, búsquedas, solicitudes y mensajes).
+  5. Añadido cambio de contraseña (`/api/usuarios/contrasena`), icono y manifest PWA (`app/icon.svg`, `app/manifest.ts`), migrado `vitest.config.mts` sin avisos y ampliada la prueba E2E.
+
+- **Pruebas ejecutadas y resultados:**
+  - `pnpm check` (`eslint .`, `tsc --noEmit`, `vitest run` con 19 archivos / 103 tests, `next build`) y `pnpm test:e2e` (Playwright Chromium): todos pasando en verde.

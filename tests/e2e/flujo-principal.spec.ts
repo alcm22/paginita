@@ -79,13 +79,22 @@ test("flujo principal de registro, acceso, muro, secciones y cierre de sesión",
   await tarjeta.getByRole("button", { name: "Comentar" }).click();
   await expect(tarjeta.getByText(textoComentario)).toBeVisible({ timeout: 15_000 });
 
+  await tarjeta.getByRole("button", { name: /Guardar/ }).click();
+  await expect(tarjeta.getByRole("button", { name: /Guardado/ })).toBeVisible();
+
+  await page.locator("aside.sidebar").getByRole("link", { name: /Guardados/ }).click();
+  await expect(page.getByRole("heading", { name: "Guardados" })).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByText(textoPost)).toBeVisible();
+
 // 5. Recorrido por las demás secciones y edición en /configuracion
   const sidebar = page.locator("aside.sidebar");
 
   await sidebar.getByRole("link", { name: /Amigos/ }).click();
-  await expect(page.getByRole("heading", { name: "Amigos" })).toBeVisible({
-    timeout: 15_000,
-  });
+  await expect(
+    page.getByRole("heading", { name: "Amigos", exact: true }),
+  ).toBeVisible({ timeout: 15_000 });
 
   await sidebar.getByRole("link", { name: /Fotos/ }).click();
   await expect(page.getByRole("heading", { name: "Fotos" })).toBeVisible({
