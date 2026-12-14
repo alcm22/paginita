@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/ui/logo";
 import { ContadorNoLeidos } from "@/components/mensajes/contador-no-leidos";
+import { ContadorNotificaciones } from "@/components/notificaciones/contador-notificaciones";
 import { BotonCerrarSesion } from "@/components/layout/boton-cerrar-sesion";
 import type { UsuarioSidebar } from "@/components/layout/sidebar";
 
@@ -18,9 +19,11 @@ const mobileItems = [
 
 export function MobileNav({
   mensajesNoLeidos = 0,
+  notificacionesNoLeidos = 0,
   usuarioActual = null,
 }: {
   mensajesNoLeidos?: number;
+  notificacionesNoLeidos?: number;
   usuarioActual?: UsuarioSidebar | null;
 }) {
   const pathname = usePathname();
@@ -84,6 +87,11 @@ export function MobileNav({
                 {item.href === "/mensajes" && (
                   <span className="mobile-badge-wrap">
                     <ContadorNoLeidos inicial={mensajesNoLeidos} />
+                  </span>
+                )}
+                {item.href === "/notificaciones" && (
+                  <span className="mobile-badge-wrap">
+                    <ContadorNotificaciones inicial={notificacionesNoLeidos} />
                   </span>
                 )}
               </span>

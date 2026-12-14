@@ -7,8 +7,10 @@ import { authOptions } from "@/lib/auth";
 import { formatearTiempo } from "@/features/fechas/formatear-tiempo";
 import { consultarPerfil } from "@/features/perfiles/consultar-perfil";
 import { BotonMeGusta } from "@/components/publicaciones/boton-me-gusta";
+import { BotonGuardar } from "@/components/publicaciones/boton-guardar";
 import { ListaComentarios } from "@/components/publicaciones/lista-comentarios";
 import { BotonAccionPerfil } from "@/components/perfil/boton-accion-perfil";
+import { BotonBloquear } from "@/components/perfil/boton-bloquear";
 import { CuerpoPublicacion } from "@/components/publicaciones/cuerpo-publicacion";
 
 type PageProps = {
@@ -25,7 +27,43 @@ export default async function PerfilUsuarioPage({ params }: PageProps) {
     notFound();
   }
 
-  const { usuario, estadoAmistad, publicaciones } = datos;
+  const { usuario, estadoAmistad, publicaciones, bloqueo } = datos;
+
+  if (bloqueo.meHaBloqueado) {
+    return (
+      <section className="max-w-2xl mx-auto">
+        <div className="pg-card p-8 text-center flex flex-col items-center gap-3">
+          <h1 className="text-xl font-bold m-0">Perfil no disponible</h1>
+          <p className="text-sm text-[var(--muted)] m-0">
+            No puedes ver el contenido de este perfil.
+          </p>
+          <Link href="/inicio" className="pg-btn-secundario text-xs mt-1">
+            Volver a Inicio
+          </Link>
+        </div>
+      </section>
+    );
+  }
+
+  if (bloqueo.bloqueadoPorMi) {
+    return (
+      <section className="max-w-2xl mx-auto">
+        <div className="pg-card p-8 text-center flex flex-col items-center gap-3">
+          <h1 className="text-xl font-bold m-0">{usuario.displayName}</h1>
+          <p className="text-sm text-[var(--muted)] m-0">
+            Has bloqueado a @{usuario.username}. Desbloquéalo si quieres volver a ver sus publicaciones o escribirle.
+          </p>
+          <div className="mt-2">
+            <BotonBloquear
+              usuarioDestinoId={usuario.id}
+              nombreUsuario={usuario.displayName}
+              bloqueadoInicial
+            />
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="max-w-3xl mx-auto">
@@ -60,6 +98,12 @@ export default async function PerfilUsuarioPage({ params }: PageProps) {
               estadoInicial={estadoAmistad}
             />
 
+            {estadoAmistad === "PROPIO" && (
+              <Link href="/guardados" className="pg-btn-secundario text-xs">
+                Ver guardados
+              </Link>
+            )}
+
             {estadoAmistad !== "PROPIO" &&
               (usuario.allowMessagesFrom === "EVERYONE" ||
               estadoAmistad === "AMIGOS" ? (
@@ -74,6 +118,13 @@ export default async function PerfilUsuarioPage({ params }: PageProps) {
                   Solo acepta mensajes de amistades
                 </span>
               ))}
+
+            {estadoAmistad !== "PROPIO" && (
+              <BotonBloquear
+                usuarioDestinoId={usuario.id}
+                nombreUsuario={usuario.displayName}
+              />
+            )}
           </div>
         </div>
 
@@ -154,11 +205,17 @@ export default async function PerfilUsuarioPage({ params }: PageProps) {
                   esAutor={session?.user?.id === publicacion.author.id}
                 />
 
-                <BotonMeGusta
-                  publicacionId={publicacion.id}
-                  meGustaInicial={publicacion.likes.length > 0}
-                  cantidadInicial={publicacion._count.likes}
-                />
+                <div className="mt-4 pt-3.5 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
+                  <BotonMeGusta
+                    publicacionId={publicacion.id}
+                    meGustaInicial={publicacion.likes.length > 0}
+                    cantidadInicial={publicacion._count.likes}
+                  />
+                  <BotonGuardar
+                    publicacionId={publicacion.id}
+                    guardadoInicial={publicacion.savedBy.length > 0}
+                  />
+                </div>
 
                 <ListaComentarios
                   publicacionId={publicacion.id}

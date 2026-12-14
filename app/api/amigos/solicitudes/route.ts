@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { crearNotificacion } from "@/features/notificaciones/crear-notificacion";
+import { existeBloqueoEntre } from "@/features/bloqueos/consultar-bloqueos";
 
 export async function POST(request: Request) {
   const session = await getServerSession(authOptions);
@@ -42,6 +43,14 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: "El usuario no existe." },
       { status: 404 },
+    );
+  }
+
+  const bloqueo = await existeBloqueoEntre(session.user.id, receiverId);
+  if (bloqueo.bloqueadoPorMi || bloqueo.meHaBloqueado) {
+    return NextResponse.json(
+      { error: "No puedes enviar una solicitud de amistad a este usuario." },
+      { status: 403 },
     );
   }
 

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { obtenerIdsBloqueados } from "@/features/bloqueos/consultar-bloqueos";
 
 export async function GET(request: Request) {
   const session = await getServerSession(authOptions);
@@ -21,9 +22,14 @@ export async function GET(request: Request) {
   }
 
   try {
+    const bloqueadosIds = await obtenerIdsBloqueados(session.user.id);
+
     const usuarios = await prisma.user.findMany({
       where: {
-        id: { not: session.user.id },
+        id:
+          bloqueadosIds.length > 0
+            ? { notIn: [session.user.id, ...bloqueadosIds] }
+            : { not: session.user.id },
         OR: [
           { username: { contains: q, mode: "insensitive" } },
           { displayName: { contains: q, mode: "insensitive" } },

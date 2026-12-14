@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { existeBloqueoEntre } from "@/features/bloqueos/consultar-bloqueos";
 
 export type EstadoAmistad =
   | "PROPIO"
@@ -31,6 +32,28 @@ export async function consultarPerfil(
 
   if (!usuario) {
     return null;
+  }
+
+  if (usuarioActualId && usuarioActualId !== usuario.id) {
+    const bloqueo = await existeBloqueoEntre(usuarioActualId, usuario.id);
+    if (bloqueo.bloqueadoPorMi || bloqueo.meHaBloqueado) {
+      return {
+        usuario: {
+          id: usuario.id,
+          displayName: usuario.displayName,
+          username: usuario.username,
+          avatarUrl: null,
+          bio: null,
+          allowMessagesFrom: "FRIENDS",
+          createdAt: usuario.createdAt,
+          totalAmigos: 0,
+          totalPublicaciones: 0,
+        },
+        estadoAmistad: "NINGUNA" as const,
+        publicaciones: [],
+        bloqueo,
+      };
+    }
   }
 
   // Contar amistades totales del usuario
@@ -115,6 +138,13 @@ export async function consultarPerfil(
         select: { id: true },
         take: 1,
       },
+      savedBy: {
+        where: usuarioActualId
+          ? { userId: usuarioActualId }
+          : { userId: "__sin_usuario__" },
+        select: { id: true },
+        take: 1,
+      },
       comments: {
         orderBy: { createdAt: "asc" },
         select: {
@@ -158,5 +188,6 @@ export async function consultarPerfil(
     },
     estadoAmistad,
     publicaciones,
+    bloqueo: { bloqueadoPorMi: false, meHaBloqueado: false },
   };
 }

@@ -12,9 +12,11 @@ export type UsuarioSidebar = {
 
 export function Sidebar({
   mensajesNoLeidos = 0,
+  notificacionesNoLeidos = 0,
   usuarioActual = null,
 }: {
   mensajesNoLeidos?: number;
+  notificacionesNoLeidos?: number;
   usuarioActual?: UsuarioSidebar | null;
 }) {
   const nombre = usuarioActual?.displayName ?? "Tu perfil";
@@ -26,7 +28,10 @@ export function Sidebar({
         <Logo />
       </div>
 
-      <NavLinks mensajesNoLeidos={mensajesNoLeidos} />
+      <NavLinks
+        mensajesNoLeidos={mensajesNoLeidos}
+        notificacionesNoLeidos={notificacionesNoLeidos}
+      />
 
       <div className="sidebar-footer">
         <Link

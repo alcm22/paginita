@@ -14,6 +14,7 @@ export function BotonMarcarLeidas() {
         method: "POST",
       });
       if (res.ok) {
+        window.dispatchEvent(new Event("paginita:notificaciones-actualizadas"));
         router.refresh();
       }
     } catch (error) {

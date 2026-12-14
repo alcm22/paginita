@@ -1,5 +1,7 @@
 import { prisma } from "@/lib/db";
 
+import { existeBloqueoEntre } from "@/features/bloqueos/consultar-bloqueos";
+
 export function ordenarParticipantes(
   usuarioAId: string,
   usuarioBId: string,
@@ -38,6 +40,15 @@ export async function puedeEnviarMensaje(
       permitido: false,
       estado: 404,
       error: "El usuario destinatario no existe.",
+    };
+  }
+
+  const bloqueo = await existeBloqueoEntre(remitenteId, destinatarioId);
+  if (bloqueo.bloqueadoPorMi || bloqueo.meHaBloqueado) {
+    return {
+      permitido: false,
+      estado: 403,
+      error: "No puedes enviar mensajes a este usuario.",
     };
   }
 

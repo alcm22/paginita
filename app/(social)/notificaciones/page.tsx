@@ -54,13 +54,16 @@ export default async function NotificacionesPage() {
           {notificaciones.map((notif) => (
             <article
               key={notif.id}
-              className={`flex items-start gap-3 p-4 rounded-xl border transition-colors ${
+              className={`flex flex-wrap items-start gap-3 p-4 rounded-xl border transition-colors ${
                 notif.read
                   ? "bg-[var(--surface)] border-[var(--border)]"
                   : "bg-[#1a2b21] border-[#4b7d5f]"
               }`}
             >
-              <div className="flex-shrink-0 w-10 h-10 rounded-full overflow-hidden border border-[var(--border)] bg-[#365543] flex items-center justify-center font-bold text-[#eaffdb]">
+              <Link
+                href={`/perfil/${notif.actor.username}`}
+                className="flex-shrink-0 w-10 h-10 rounded-full overflow-hidden border border-[var(--border)] bg-[#314f3d] flex items-center justify-center font-bold text-[#eaffdb] hover:opacity-85 transition-opacity"
+              >
                 {notif.actor.avatarUrl ? (
                   <Image
                     src={notif.actor.avatarUrl}
@@ -73,19 +76,24 @@ export default async function NotificacionesPage() {
                 ) : (
                   notif.actor.displayName.charAt(0).toUpperCase()
                 )}
-              </div>
+              </Link>
 
-              <div className="flex-1 min-w-0">
+              <div className="flex-1 min-w-[180px]">
                 <p className="text-sm text-[var(--text)] m-0">
-                  <strong className="font-semibold">
+                  <Link
+                    href={`/perfil/${notif.actor.username}`}
+                    className="font-semibold hover:underline"
+                  >
                     {notif.actor.displayName}
-                  </strong>{" "}
+                  </Link>{" "}
                   {textoNotificacion(notif.type)}
                 </p>
 
                 {notif.post && (
-                  <p className="text-xs text-[var(--muted)] truncate mt-1 italic">
-                    &ldquo;{notif.post.content}&rdquo;
+                  <p className="text-xs text-[var(--muted)] truncate mt-1 italic mb-0">
+                    {notif.post.content
+                      ? `“${notif.post.content}”`
+                      : "Publicación con imagen"}
                   </p>
                 )}
 
@@ -97,6 +105,15 @@ export default async function NotificacionesPage() {
               {notif.type === "FRIEND_REQUEST" && (
                 <Link href="/amigos" className="pg-btn text-xs">
                   Ver solicitud
+                </Link>
+              )}
+
+              {notif.post && (
+                <Link
+                  href={`/publicaciones/${notif.post.id}`}
+                  className="pg-btn-secundario text-xs"
+                >
+                  Ver publicación
                 </Link>
               )}
             </article>

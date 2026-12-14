@@ -1,5 +1,16 @@
 import { prisma } from "@/lib/db";
 
+export async function contarNotificacionesNoLeidas(
+  usuarioId: string,
+): Promise<number> {
+  return prisma.notification.count({
+    where: {
+      userId: usuarioId,
+      read: false,
+    },
+  });
+}
+
 export async function consultarNotificaciones(usuarioId?: string) {
   if (!usuarioId) {
     return [];
@@ -26,6 +37,7 @@ export async function consultarNotificaciones(usuarioId?: string) {
         select: {
           id: true,
           content: true,
+          imageUrl: true,
         },
       },
     },

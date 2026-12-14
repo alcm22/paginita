@@ -4,6 +4,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { FormularioEditarPerfil } from "@/components/perfil/formulario-editar-perfil";
+import { ListaBloqueados } from "@/components/perfil/lista-bloqueados";
+import { consultarUsuariosBloqueados } from "@/features/bloqueos/consultar-bloqueos";
 
 export default async function ConfiguracionPage() {
   const session = await getServerSession(authOptions);
@@ -12,17 +14,20 @@ export default async function ConfiguracionPage() {
     redirect("/acceso");
   }
 
-  const usuario = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    select: {
-      displayName: true,
-      username: true,
-      email: true,
-      avatarUrl: true,
-      bio: true,
-      allowMessagesFrom: true,
-    },
-  });
+  const [usuario, bloqueados] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: {
+        displayName: true,
+        username: true,
+        email: true,
+        avatarUrl: true,
+        bio: true,
+        allowMessagesFrom: true,
+      },
+    }),
+    consultarUsuariosBloqueados(session.user.id),
+  ]);
 
   if (!usuario) {
     redirect("/acceso");
@@ -41,6 +46,8 @@ export default async function ConfiguracionPage() {
       <div className="pg-card p-6">
         <FormularioEditarPerfil usuario={usuario} />
       </div>
+
+      <ListaBloqueados bloqueados={bloqueados} />
     </section>
   );
 }

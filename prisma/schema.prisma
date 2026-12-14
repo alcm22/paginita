@@ -31,6 +31,9 @@ model User {
   conversationsAsUserA   Conversation[]  @relation("ConversationUserA")
   conversationsAsUserB   Conversation[]  @relation("ConversationUserB")
   sentMessages           Message[]       @relation("SentMessages")
+  savedPosts             SavedPost[]
+  blockedUsers           UserBlock[]     @relation("BlockerUsers")
+  blockedByUsers         UserBlock[]     @relation("BlockedUsers")
 }
 
 model FriendRequest {
@@ -71,6 +74,7 @@ model Post {
   likes         PostLike[]
   comments      Comment[]
   notifications Notification[]
+  savedBy       SavedPost[]
 
   @@index([authorId, createdAt])
 }
@@ -166,4 +170,30 @@ model Message {
 
   @@index([conversationId, createdAt])
   @@index([senderId])
+}
+
+model SavedPost {
+  id        String   @id @default(cuid())
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+  @@index([userId, createdAt])
+}
+
+model UserBlock {
+  id        String   @id @default(cuid())
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+
+  blocker User @relation("BlockerUsers", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("BlockedUsers", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId])
 }

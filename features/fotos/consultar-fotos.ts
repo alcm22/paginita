@@ -1,4 +1,6 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { obtenerIdsBloqueados } from "@/features/bloqueos/consultar-bloqueos";
 
 export type FiltroFotos = "todas" | "amigos" | "mias";
 
@@ -6,10 +8,15 @@ export async function consultarFotos(
   usuarioId: string,
   filtro: FiltroFotos = "todas",
 ) {
-  let authorFilter: { in: string[] } | string | undefined;
+  const bloqueadosIds = await obtenerIdsBloqueados(usuarioId);
+  const condiciones: Prisma.PostWhereInput[] = [{ imageUrl: { not: null } }];
+
+  if (bloqueadosIds.length > 0) {
+    condiciones.push({ authorId: { notIn: bloqueadosIds } });
+  }
 
   if (filtro === "mias") {
-    authorFilter = usuarioId;
+    condiciones.push({ authorId: usuarioId });
   } else if (filtro === "amigos") {
     const amistades = await prisma.friendship.findMany({
       where: {
@@ -25,14 +32,11 @@ export async function consultarFotos(
       a.userAId === usuarioId ? a.userBId : a.userAId,
     );
 
-    authorFilter = { in: [usuarioId, ...amigosIds] };
+    condiciones.push({ authorId: { in: [usuarioId, ...amigosIds] } });
   }
 
   const publicaciones = await prisma.post.findMany({
-    where: {
-      imageUrl: { not: null },
-      ...(authorFilter ? { authorId: authorFilter } : {}),
-    },
+    where: { AND: condiciones },
     orderBy: { createdAt: "desc" },
     take: 60,
     select: {
