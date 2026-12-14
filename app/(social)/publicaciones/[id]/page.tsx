@@ -10,6 +10,7 @@ import { formatearTiempo } from "@/features/fechas/formatear-tiempo";
 import { CuerpoPublicacion } from "@/components/publicaciones/cuerpo-publicacion";
 import { BotonMeGusta } from "@/components/publicaciones/boton-me-gusta";
 import { ListaComentarios } from "@/components/publicaciones/lista-comentarios";
+import { BotonCompartir } from "@/components/publicaciones/boton-compartir";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -84,17 +85,20 @@ export default async function PublicacionDetallePage({ params }: PageProps) {
           esAutor={session.user.id === publicacion.author.id}
         />
 
-        <div className="mt-4 pt-3.5 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
-             <BotonMeGusta
-               publicacionId={publicacion.id}
-               meGustaInicial={publicacion.likes.length > 0}
-               cantidadInicial={publicacion._count.likes}
-             />
-             <BotonGuardar
-               publicacionId={publicacion.id}
-               guardadoInicial={publicacion.savedBy.length > 0}
-             />
-           </div>
+<div className="mt-4 pt-3.5 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
+                  <BotonMeGusta
+                    publicacionId={publicacion.id}
+                    meGustaInicial={publicacion.likes.length > 0}
+                    cantidadInicial={publicacion._count.likes}
+                  />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <BotonCompartir publicacionId={publicacion.id} />
+                    <BotonGuardar
+                      publicacionId={publicacion.id}
+                      guardadoInicial={publicacion.savedBy.length > 0}
+                    />
+                  </div>
+                </div>
 
         <ListaComentarios
           publicacionId={publicacion.id}

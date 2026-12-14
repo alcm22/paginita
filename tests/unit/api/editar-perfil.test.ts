@@ -1,9 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getServerSessionMock, userUpdateMock } = vi.hoisted(() => ({
-  getServerSessionMock: vi.fn(),
-  userUpdateMock: vi.fn(),
-}));
+const { getServerSessionMock, userFindUniqueMock, userUpdateMock } = vi.hoisted(
+  () => ({
+    getServerSessionMock: vi.fn(),
+    userFindUniqueMock: vi.fn(),
+    userUpdateMock: vi.fn(),
+  }),
+);
 
 vi.mock("next-auth", () => ({
   getServerSession: getServerSessionMock,
@@ -16,6 +19,7 @@ vi.mock("@/lib/auth", () => ({
 vi.mock("@/lib/db", () => ({
   prisma: {
     user: {
+      findUnique: userFindUniqueMock,
       update: userUpdateMock,
     },
   },
@@ -26,6 +30,7 @@ import { PATCH } from "../../../app/api/usuarios/perfil/route";
 describe("PATCH /api/usuarios/perfil", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    userFindUniqueMock.mockResolvedValue({ avatarUrl: null });
   });
 
   it("devuelve 401 si no hay una sesión iniciada", async () => {

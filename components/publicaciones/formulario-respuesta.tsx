@@ -6,11 +6,13 @@ import { useRouter } from "next/navigation";
 type FormularioRespuestaProps = {
   publicacionId: string;
   comentarioId: string;
+  alResponder?: () => void;
 };
 
 export function FormularioRespuesta({
   publicacionId,
   comentarioId,
+  alResponder,
 }: FormularioRespuestaProps) {
   const router = useRouter();
   const [contenido, setContenido] = useState("");
@@ -67,6 +69,7 @@ export function FormularioRespuesta({
       }
 
       setContenido("");
+      alResponder?.();
       router.refresh();
     } catch (errorDesconocido) {
       setError(

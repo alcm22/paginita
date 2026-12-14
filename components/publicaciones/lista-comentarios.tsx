@@ -58,6 +58,7 @@ export function ListaComentarios({
   const [contenidoRespuestaEditado, setContenidoRespuestaEditado] = useState("");
   const [errorEdicionRespuesta, setErrorEdicionRespuesta] = useState("");
   const [confirmacion, setConfirmacion] = useState<ConfirmacionPendiente | null>(null);
+  const [respondiendoA, setRespondiendoA] = useState<string | null>(null);
 
   function actualizarComentarios() {
     router.refresh();
@@ -453,10 +454,29 @@ export function ListaComentarios({
                 </ul>
               )}
 
-              <FormularioRespuesta
-                publicacionId={publicacionId}
-                comentarioId={comentario.id}
-              />
+              <div>
+           <button
+             type="button"
+             onClick={() =>
+               setRespondiendoA((prev) =>
+                 prev === comentario.id ? null : comentario.id,
+               )
+             }
+             className="text-xs font-semibold text-[var(--muted)] hover:text-[var(--accent-strong)] bg-transparent border-0 p-0 cursor-pointer"
+           >
+             {respondiendoA === comentario.id
+               ? "Cancelar respuesta"
+               : "Responder"}
+           </button>
+         </div>
+
+         {respondiendoA === comentario.id && (
+           <FormularioRespuesta
+             publicacionId={publicacionId}
+             comentarioId={comentario.id}
+             alResponder={() => setRespondiendoA(null)}
+           />
+         )}
             </li>
           ))}
         </ul>

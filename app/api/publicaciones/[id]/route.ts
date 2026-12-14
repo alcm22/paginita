@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { borrarImagenBlob } from "@/features/imagenes/borrar-blob";
 
 const esquemaEdicion = z
   .object({
@@ -66,7 +67,7 @@ export async function PATCH(request: Request, context: ContextoRuta) {
   try {
     const post = await prisma.post.findUnique({
       where: { id: postId },
-      select: { id: true, authorId: true },
+      select: { id: true, authorId: true, imageUrl: true },
     });
 
     if (!post) {
@@ -99,6 +100,14 @@ export async function PATCH(request: Request, context: ContextoRuta) {
       },
     });
 
+    if (
+      validacion.data.imageUrl !== undefined &&
+      post.imageUrl &&
+      post.imageUrl !== publicacionActualizada.imageUrl
+    ) {
+      await borrarImagenBlob(post.imageUrl);
+    }
+
     return NextResponse.json(publicacionActualizada);
   } catch (error) {
     console.error("Error al actualizar la publicación:", error);
@@ -125,7 +134,7 @@ export async function DELETE(_request: Request, context: ContextoRuta) {
   try {
     const post = await prisma.post.findUnique({
       where: { id: postId },
-      select: { id: true, authorId: true },
+      select: { id: true, authorId: true, imageUrl: true },
     });
 
     if (!post) {
@@ -145,6 +154,10 @@ export async function DELETE(_request: Request, context: ContextoRuta) {
     await prisma.post.delete({
       where: { id: postId },
     });
+
+    if (post.imageUrl) {
+      await borrarImagenBlob(post.imageUrl);
+    }
 
     return NextResponse.json({
       ok: true,

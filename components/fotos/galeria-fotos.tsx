@@ -104,13 +104,21 @@ export function GaleriaFotos({ fotos }: { fotos: FotoItem[] }) {
                 </span>
               </Link>
 
-              <button
-                type="button"
-                onClick={() => setFotoActiva(null)}
-                className="pg-btn-secundario text-xs"
-              >
-                Cerrar
-              </button>
+              <div className="flex items-center gap-2">
+                <Link
+                  href={`/publicaciones/${fotoActiva.id}`}
+                  className="pg-btn text-xs"
+                >
+                  Ver publicación
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setFotoActiva(null)}
+                  className="pg-btn-secundario text-xs"
+                >
+                  Cerrar
+                </button>
+              </div>
             </div>
 
             <div className="bg-[var(--background)] flex items-center justify-center max-h-[65vh] overflow-hidden">

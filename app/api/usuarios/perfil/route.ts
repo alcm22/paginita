@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { borrarImagenBlob } from "@/features/imagenes/borrar-blob";
 
 const esquemaPerfil = z.object({
   displayName: z
@@ -60,6 +61,11 @@ export async function PATCH(request: Request) {
   }
 
   try {
+    const usuarioPrevio = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { avatarUrl: true },
+    });
+
     const usuarioActualizado = await prisma.user.update({
       where: { id: session.user.id },
       data: {
@@ -79,6 +85,13 @@ export async function PATCH(request: Request) {
         allowMessagesFrom: true,
       },
     });
+
+    if (
+      usuarioPrevio?.avatarUrl &&
+      usuarioPrevio.avatarUrl !== usuarioActualizado.avatarUrl
+    ) {
+      await borrarImagenBlob(usuarioPrevio.avatarUrl);
+    }
 
     return NextResponse.json(usuarioActualizado);
   } catch (error) {

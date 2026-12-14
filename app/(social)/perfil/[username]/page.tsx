@@ -12,6 +12,7 @@ import { ListaComentarios } from "@/components/publicaciones/lista-comentarios";
 import { BotonAccionPerfil } from "@/components/perfil/boton-accion-perfil";
 import { BotonBloquear } from "@/components/perfil/boton-bloquear";
 import { CuerpoPublicacion } from "@/components/publicaciones/cuerpo-publicacion";
+import { BotonCompartir } from "@/components/publicaciones/boton-compartir";
 
 type PageProps = {
   params: Promise<{ username: string }>;
@@ -211,10 +212,13 @@ export default async function PerfilUsuarioPage({ params }: PageProps) {
                     meGustaInicial={publicacion.likes.length > 0}
                     cantidadInicial={publicacion._count.likes}
                   />
-                  <BotonGuardar
-                    publicacionId={publicacion.id}
-                    guardadoInicial={publicacion.savedBy.length > 0}
-                  />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <BotonCompartir publicacionId={publicacion.id} />
+                    <BotonGuardar
+                      publicacionId={publicacion.id}
+                      guardadoInicial={publicacion.savedBy.length > 0}
+                    />
+                  </div>
                 </div>
 
                 <ListaComentarios
