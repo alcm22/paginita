@@ -21,3 +21,5 @@ Thumbs.db
 # Local package manager cache and TypeScript build info
 .pnpm-store/
 *.tsbuildinfo
+.vercel
+.env*

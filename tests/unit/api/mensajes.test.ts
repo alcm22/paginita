@@ -194,6 +194,45 @@ describe("API de mensajería privada", () => {
       expect(response.status).toBe(201);
       expect(friendshipFindFirstMock).not.toHaveBeenCalled();
     });
+
+    it("crea el mensaje (201) con solo una imagen sin texto", async () => {
+      getServerSessionMock.mockResolvedValue({ user: { id: "user-1" } });
+      userFindUniqueMock.mockResolvedValue({
+        id: "user-2",
+        allowMessagesFrom: "EVERYONE",
+      });
+      conversationUpsertMock.mockResolvedValue({ id: "conv-3" });
+      messageCreateMock.mockResolvedValue({
+        id: "msg-3",
+        content: "",
+        imageUrl: "https://ejemplo.com/chat.webp",
+        senderId: "user-1",
+        read: false,
+        createdAt: new Date("2026-12-11T10:00:00Z"),
+        conversationId: "conv-3",
+      });
+
+      const request = new Request("http://localhost/api/mensajes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          destinatarioId: "user-2",
+          contenido: "",
+          imageUrl: "https://ejemplo.com/chat.webp",
+        }),
+      });
+
+      const response = await POST(request);
+      expect(response.status).toBe(201);
+      expect(messageCreateMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            content: "",
+            imageUrl: "https://ejemplo.com/chat.webp",
+          }),
+        }),
+      );
+    });
   });
 
   describe("GET /api/mensajes/[conversacionId]", () => {

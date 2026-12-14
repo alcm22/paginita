@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { formatearTiempo } from "@/features/fechas/formatear-tiempo";
+import { SubirImagen } from "@/components/ui/subir-imagen";
 
 export type UsuarioChat = {
   id: string;
@@ -16,6 +17,7 @@ export type UsuarioChat = {
 export type MensajeItem = {
   id: string;
   content: string;
+  imageUrl?: string | null;
   senderId: string;
   read: boolean;
   createdAt: string;
@@ -84,12 +86,21 @@ export function BandejaMensajes({
 
   const [cargandoHilo, setCargandoHilo] = useState(false);
   const [texto, setTexto] = useState("");
+  const [imagenAdjunta, setImagenAdjunta] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [errorEnvio, setErrorEnvio] = useState<string | null>(null);
 
   const [busqueda, setBusqueda] = useState("");
   const [resultadosBusqueda, setResultadosBusqueda] = useState<UsuarioBusqueda[]>([]);
   const [buscando, setBuscando] = useState(false);
+
+  const hiloRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (hiloRef.current) {
+      hiloRef.current.scrollTop = hiloRef.current.scrollHeight;
+    }
+  }, [mensajes.length, conversacionActivaId]);
 
   async function refrescarListaConversaciones() {
     try {
@@ -247,6 +258,7 @@ export function BandejaMensajes({
     setBusqueda("");
     setResultadosBusqueda([]);
     setErrorEnvio(null);
+    setImagenAdjunta("");
 
     const existente = conversaciones.find(
       (c) => c.otroUsuario.id === usuario.id,
@@ -274,9 +286,10 @@ export function BandejaMensajes({
   async function handleEnviar(e: React.FormEvent) {
     e.preventDefault();
     const contenido = texto.trim();
+    const imagen = imagenAdjunta.trim();
     const destinatarioId = otroUsuarioActivo?.id ?? destinatarioNuevo?.id;
 
-    if (!contenido || !destinatarioId) return;
+    if ((!contenido && !imagen) || !destinatarioId) return;
 
     setEnviando(true);
     setErrorEnvio(null);
@@ -285,7 +298,11 @@ export function BandejaMensajes({
       const res = await fetch("/api/mensajes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ destinatarioId, contenido }),
+        body: JSON.stringify({
+          destinatarioId,
+          contenido,
+          imageUrl: imagen || null,
+        }),
       });
 
       const data = (await res.json()) as {
@@ -300,6 +317,7 @@ export function BandejaMensajes({
       }
 
       setTexto("");
+      setImagenAdjunta("");
       setDestinatarioNuevo(null);
 
       if (data.conversacionId) {
@@ -335,11 +353,11 @@ export function BandejaMensajes({
           />
 
           {buscando && (
-            <p className="text-xs text-[var(--muted)] mt-2">Buscando...</p>
+            <p className="text-xs text-[var(--muted)] mt-2 mb-0">Buscando...</p>
           )}
 
           {resultadosBusqueda.length > 0 && (
-            <ul className="mt-2 border border-[var(--border)] bg-[var(--surface-raised)] rounded-xl divide-y divide-[var(--border)] max-h-48 overflow-y-auto">
+            <ul className="mt-2 border border-[var(--border)] rounded-xl bg-[var(--surface-raised)] divide-y divide-[var(--border)] max-h-48 overflow-y-auto list-none p-0 mb-0">
               {resultadosBusqueda.map((u) => (
                 <li key={u.id}>
                   <button
@@ -362,12 +380,17 @@ export function BandejaMensajes({
 
         <div className="flex-1 overflow-y-auto divide-y divide-[var(--border)]">
           {conversaciones.length === 0 ? (
-            <p className="p-4 text-sm text-[var(--muted)] text-center">
+            <p className="p-4 text-sm text-[var(--muted)] text-center m-0">
               Aún no tienes conversaciones. Busca un usuario arriba para empezar.
             </p>
           ) : (
             conversaciones.map((conv) => {
               const activa = conv.id === conversacionActivaId;
+              const vistaPrevia = conv.ultimoMensaje
+                ? conv.ultimoMensaje.content ||
+                  (conv.ultimoMensaje.imageUrl ? "📷 Imagen" : "")
+                : "";
+
               return (
                 <button
                   key={conv.id}
@@ -377,7 +400,7 @@ export function BandejaMensajes({
                     activa ? "bg-[var(--surface-raised)]" : ""
                   }`}
                 >
-                  <div className="w-10 h-10 rounded-full overflow-hidden border border-[var(--border)] bg-[#365543] flex items-center justify-center font-bold text-sm text-[#eaffdb] flex-shrink-0">
+                  <div className="w-10 h-10 rounded-full overflow-hidden border border-[var(--border)] bg-[#314f3d] flex items-center justify-center font-bold text-sm text-[#eaffdb] flex-shrink-0">
                     {conv.otroUsuario.avatarUrl ? (
                       <Image
                         src={conv.otroUsuario.avatarUrl}
@@ -398,14 +421,14 @@ export function BandejaMensajes({
                         {conv.otroUsuario.displayName}
                       </span>
                       {conv.noLeidos > 0 && (
-                        <span className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-[var(--accent)] text-[#102016] text-xs font-bold">
+                        <span className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-[var(--accent)] text-[#0e1c14] text-xs font-bold">
                           {conv.noLeidos}
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-[var(--muted)] truncate m-0 mt-0.5">
+                    <p className="text-xs text-[var(--muted)] truncate m-0">
                       {conv.ultimoMensaje
-                        ? `${conv.ultimoMensaje.senderId === usuarioActualId ? "Tú: " : ""}${conv.ultimoMensaje.content}`
+                        ? `${conv.ultimoMensaje.senderId === usuarioActualId ? "Tú: " : ""}${vistaPrevia}`
                         : `@${conv.otroUsuario.username}`}
                     </p>
                   </div>
@@ -448,7 +471,10 @@ export function BandejaMensajes({
               )}
             </header>
 
-            <div className="flex-1 p-4 overflow-y-auto flex flex-col gap-3 max-h-[420px]">
+            <div
+              ref={hiloRef}
+              className="flex-1 p-4 overflow-y-auto flex flex-col gap-3 max-h-[420px]"
+            >
               {cargandoHilo ? (
                 <p className="text-sm text-[var(--muted)]">Cargando mensajes...</p>
               ) : mensajes.length === 0 ? (
@@ -468,11 +494,23 @@ export function BandejaMensajes({
                       <div
                         className={`px-3.5 py-2 rounded-xl text-sm whitespace-pre-wrap break-words ${
                           esMio
-                            ? "bg-[var(--accent)] text-[#102016] font-medium"
-                            : "bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text)]"
+                            ? "bg-[var(--accent)] text-[#0e1c14] font-medium"
+                            : "bg-[var(--surface-raised)] text-[var(--text)] border border-[var(--border)]"
                         }`}
                       >
-                        {msg.content}
+                        {msg.imageUrl && (
+                          <div className="mb-1.5 rounded-lg overflow-hidden bg-black/20">
+                            <Image
+                              src={msg.imageUrl}
+                              alt="Imagen adjunta en el mensaje"
+                              width={360}
+                              height={280}
+                              unoptimized
+                              className="max-h-60 w-auto object-cover"
+                            />
+                          </div>
+                        )}
+                        {msg.content && <span>{msg.content}</span>}
                       </div>
                       <time className="text-[11px] text-[var(--muted)] mt-1">
                         {formatearTiempo(new Date(msg.createdAt))}
@@ -483,24 +521,54 @@ export function BandejaMensajes({
               )}
             </div>
 
-            <div className="p-3 border-t border-[var(--border)]">
+            <div className="p-3 border-t border-[var(--border)] flex flex-col gap-2">
               {errorEnvio && (
-                <p className="text-xs text-red-400 mb-2">{errorEnvio}</p>
+                <p className="text-xs text-[#f5b4b4] m-0">{errorEnvio}</p>
+              )}
+
+              {imagenAdjunta && (
+                <div className="flex items-center gap-3 p-2 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)]">
+                  <Image
+                    src={imagenAdjunta}
+                    alt="Vista previa de imagen a enviar"
+                    width={56}
+                    height={56}
+                    unoptimized
+                    className="w-14 h-14 rounded object-cover"
+                  />
+                  <span className="text-xs text-[var(--muted)] flex-1">
+                    Imagen lista para enviar
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setImagenAdjunta("")}
+                    className="pg-btn-secundario text-xs"
+                  >
+                    Quitar
+                  </button>
+                </div>
               )}
 
               {puedeResponder ? (
-                <form onSubmit={handleEnviar} className="flex gap-2">
+                <form onSubmit={handleEnviar} className="flex flex-wrap gap-2 items-start">
+                  <SubirImagen
+                    carpeta="mensajes"
+                    maxLado={1400}
+                    etiqueta={imagenAdjunta ? "Cambiar" : "Foto"}
+                    deshabilitado={enviando}
+                    alSubir={(url) => setImagenAdjunta(url)}
+                  />
                   <input
                     type="text"
                     maxLength={2000}
                     value={texto}
                     onChange={(e) => setTexto(e.target.value)}
                     placeholder="Escribe un mensaje..."
-                    className="pg-input flex-1"
+                    className="pg-input flex-1 min-w-[160px]"
                   />
                   <button
                     type="submit"
-                    disabled={enviando || !texto.trim()}
+                    disabled={enviando || (!texto.trim() && !imagenAdjunta)}
                     className="pg-btn"
                   >
                     {enviando ? "Enviando..." : "Enviar"}

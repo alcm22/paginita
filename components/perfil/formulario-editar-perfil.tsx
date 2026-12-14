@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { SubirImagen } from "@/components/ui/subir-imagen";
 
 type UsuarioInicial = {
   displayName: string;
@@ -80,39 +81,68 @@ export function FormularioEditarPerfil({ usuario }: { usuario: UsuarioInicial })
 
       {error && <div className="pg-alerta-error">{error}</div>}
 
-      {/* Vista previa de avatar y URL */}
-      <div className="flex items-center gap-4">
-        <div className="w-16 h-16 rounded-full overflow-hidden border border-[var(--border)] bg-[#365543] flex items-center justify-center text-xl font-bold text-[#eaffdb] flex-shrink-0">
-          {avatarUrl ? (
-            <Image
-              src={avatarUrl}
-              alt="Vista previa"
-              width={64}
-              height={64}
-              unoptimized
-              className="w-full h-full object-cover"
+      {/* Foto de perfil (subida directa + URL opcional) */}
+      <div className="flex flex-col gap-3">
+        <span className="block text-sm font-medium text-[var(--muted)]">
+          Foto de perfil (Avatar)
+        </span>
+
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="w-16 h-16 rounded-full overflow-hidden border border-[var(--border)] bg-[#314f3d] flex items-center justify-center text-xl font-bold text-[#eaffdb] flex-shrink-0">
+            {avatarUrl ? (
+              <Image
+                src={avatarUrl}
+                alt="Vista previa"
+                width={64}
+                height={64}
+                unoptimized
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              displayName.charAt(0).toUpperCase() || "U"
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <SubirImagen
+              carpeta="avatares"
+              maxLado={600}
+              etiqueta={avatarUrl ? "Cambiar foto" : "Subir foto"}
+              deshabilitado={cargando}
+              alSubir={(url) => setAvatarUrl(url)}
             />
-          ) : (
-            displayName.charAt(0).toUpperCase() || "U"
-          )}
+
+            {avatarUrl && (
+              <button
+                type="button"
+                disabled={cargando}
+                onClick={() => setAvatarUrl("")}
+                className="pg-btn-secundario text-xs"
+              >
+                Quitar foto
+              </button>
+            )}
+          </div>
         </div>
 
-        <div className="flex-1">
-          <label htmlFor="avatarUrl" className="block text-sm font-medium text-[var(--muted)] mb-1">
-            URL de la foto de perfil (Avatar)
-          </label>
-          <input
-            id="avatarUrl"
-            type="url"
-            value={avatarUrl}
-            onChange={(e) => setAvatarUrl(e.target.value)}
-            placeholder="https://ejemplo.com/tu-foto.jpg"
-            className="pg-input"
-          />
-          <p className="text-xs text-[var(--muted)] mt-1">
-            Puedes pegar un enlace directo a una imagen pública.
-          </p>
-        </div>
+        <details className="text-xs text-[var(--muted)]">
+          <summary className="cursor-pointer hover:text-[var(--text)]">
+            O pegar una URL externa manualmente
+          </summary>
+          <div className="mt-2">
+            <label htmlFor="avatarUrl" className="sr-only">
+              URL de la foto de perfil
+            </label>
+            <input
+              id="avatarUrl"
+              type="url"
+              value={avatarUrl}
+              onChange={(e) => setAvatarUrl(e.target.value)}
+              placeholder="https://ejemplo.com/tu-foto.jpg"
+              className="pg-input"
+            />
+          </div>
+        </details>
       </div>
 
       {/* Nombre visible */}

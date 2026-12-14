@@ -13,14 +13,29 @@ import {
   puedeEnviarMensaje,
 } from "@/features/mensajes/permisos-mensajes";
 
-const esquemaEnviarMensaje = z.object({
-  destinatarioId: z.string().trim().min(1, "Falta el destinatario."),
-  contenido: z
-    .string()
-    .trim()
-    .min(1, "El mensaje no puede estar vacío.")
-    .max(2000, "El mensaje no puede superar los 2000 caracteres."),
-});
+const esquemaEnviarMensaje = z
+  .object({
+    destinatarioId: z.string().trim().min(1, "Falta el destinatario."),
+    contenido: z
+      .string()
+      .trim()
+      .max(2000, "El mensaje no puede superar los 2000 caracteres.")
+      .default(""),
+    imageUrl: z
+      .string()
+      .trim()
+      .url("La imagen debe ser una URL válida.")
+      .optional()
+      .nullable()
+      .or(z.literal("")),
+  })
+  .refine(
+    (data) => data.contenido.length > 0 || Boolean(data.imageUrl),
+    {
+      message: "El mensaje debe tener texto o una imagen.",
+      path: ["contenido"],
+    },
+  );
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -77,7 +92,7 @@ export async function POST(request: Request) {
   }
 
   const remitenteId = session.user.id;
-  const { destinatarioId, contenido } = validacion.data;
+  const { destinatarioId, contenido, imageUrl } = validacion.data;
 
   try {
     const permiso = await puedeEnviarMensaje(remitenteId, destinatarioId);
@@ -107,12 +122,14 @@ export async function POST(request: Request) {
     const mensaje = await prisma.message.create({
       data: {
         content: contenido,
+        imageUrl: imageUrl ? imageUrl : null,
         conversationId: conversacion.id,
         senderId: remitenteId,
       },
       select: {
         id: true,
         content: true,
+        imageUrl: true,
         senderId: true,
         read: true,
         createdAt: true,

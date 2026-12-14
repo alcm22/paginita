@@ -155,6 +155,7 @@ model Conversation {
 model Message {
   id             String   @id @default(cuid())
   content        String   @db.VarChar(2000)
+  imageUrl       String?
   conversationId String
   senderId       String
   read           Boolean  @default(false)

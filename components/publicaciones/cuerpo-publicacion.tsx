@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { MenuOpciones } from "@/components/ui/menu-opciones";
 import { ModalConfirmacion } from "@/components/ui/modal-confirmacion";
+import { SubirImagen } from "@/components/ui/subir-imagen";
 
 type Props = {
   publicacionId: string;
@@ -22,6 +23,7 @@ export function CuerpoPublicacion({
   const router = useRouter();
   const [editando, setEditando] = useState(false);
   const [contenido, setContenido] = useState(contenidoInicial);
+  const [imageUrlEditada, setImageUrlEditada] = useState(imagenUrl ?? "");
   const [guardando, setGuardando] = useState(false);
   const [confirmarEliminar, setConfirmarEliminar] = useState(false);
   const [eliminando, setEliminando] = useState(false);
@@ -30,7 +32,8 @@ export function CuerpoPublicacion({
   async function guardarEdicion(e: React.FormEvent) {
     e.preventDefault();
     const limpio = contenido.trim();
-    if (!limpio) return;
+    const imagenLimpia = imageUrlEditada.trim();
+    if (!limpio && !imagenLimpia) return;
 
     setGuardando(true);
     setError(null);
@@ -39,7 +42,10 @@ export function CuerpoPublicacion({
       const res = await fetch(`/api/publicaciones/${publicacionId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content: limpio }),
+        body: JSON.stringify({
+          content: limpio,
+          imageUrl: imagenLimpia || null,
+        }),
       });
 
       if (!res.ok) {
@@ -82,20 +88,55 @@ export function CuerpoPublicacion({
 
   if (editando) {
     return (
-      <form onSubmit={guardarEdicion} className="mt-3 flex flex-col gap-2">
+      <form onSubmit={guardarEdicion} className="mt-3 flex flex-col gap-3">
         <textarea
           value={contenido}
           onChange={(e) => setContenido(e.target.value)}
           rows={3}
           maxLength={5000}
-          required
+          placeholder="Texto de la publicación..."
           className="pg-input"
         />
+
+        <div className="flex flex-wrap items-center gap-2">
+          <SubirImagen
+            carpeta="publicaciones"
+            maxLado={1600}
+            etiqueta={imageUrlEditada ? "Cambiar imagen" : "Añadir imagen"}
+            deshabilitado={guardando}
+            alSubir={(url) => setImageUrlEditada(url)}
+          />
+
+          {imageUrlEditada && (
+            <button
+              type="button"
+              disabled={guardando}
+              onClick={() => setImageUrlEditada("")}
+              className="pg-btn-secundario text-xs"
+            >
+              Quitar imagen
+            </button>
+          )}
+        </div>
+
+        {imageUrlEditada && (
+          <div className="rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--background)] max-w-sm">
+            <Image
+              src={imageUrlEditada}
+              alt="Vista previa al editar"
+              width={400}
+              height={300}
+              unoptimized
+              className="w-full max-h-52 object-cover"
+            />
+          </div>
+        )}
+
         {error && <p className="text-xs text-[#f5b4b4] m-0">{error}</p>}
         <div className="flex gap-2">
           <button
             type="submit"
-            disabled={guardando || !contenido.trim()}
+            disabled={guardando || (!contenido.trim() && !imageUrlEditada.trim())}
             className="pg-btn text-xs px-3 py-1.5"
           >
             {guardando ? "Guardando..." : "Guardar"}
@@ -105,6 +146,7 @@ export function CuerpoPublicacion({
             onClick={() => {
               setEditando(false);
               setContenido(contenidoInicial);
+              setImageUrlEditada(imagenUrl ?? "");
               setError(null);
             }}
             className="pg-btn-secundario text-xs px-3 py-1.5"
@@ -133,6 +175,8 @@ export function CuerpoPublicacion({
                 etiqueta: "Editar",
                 onClick: () => {
                   setError(null);
+                  setContenido(contenidoInicial);
+                  setImageUrlEditada(imagenUrl ?? "");
                   setEditando(true);
                 },
               },

@@ -51,7 +51,7 @@ describe("PATCH y DELETE /api/publicaciones/[id]", () => {
       expect(response.status).toBe(401);
     });
 
-    it("devuelve 400 si el contenido está vacío", async () => {
+    it("devuelve 400 si el contenido está vacío y no hay imagen", async () => {
       getServerSessionMock.mockResolvedValue({
         user: { id: "usuario-1" },
       });
@@ -113,6 +113,7 @@ describe("PATCH y DELETE /api/publicaciones/[id]", () => {
       postUpdateMock.mockResolvedValue({
         id: "publicacion-1",
         content: "Texto editado",
+        imageUrl: null,
         updatedAt: new Date(),
       });
 
@@ -130,6 +131,48 @@ describe("PATCH y DELETE /api/publicaciones/[id]", () => {
         select: {
           id: true,
           content: true,
+          imageUrl: true,
+          updatedAt: true,
+        },
+      });
+    });
+
+    it("permite cambiar o quitar la imagen de la publicación", async () => {
+      getServerSessionMock.mockResolvedValue({
+        user: { id: "usuario-autor" },
+      });
+      postFindUniqueMock.mockResolvedValue({
+        id: "publicacion-1",
+        authorId: "usuario-autor",
+      });
+      postUpdateMock.mockResolvedValue({
+        id: "publicacion-1",
+        content: "Con foto",
+        imageUrl: "https://ejemplo.com/nueva.webp",
+        updatedAt: new Date(),
+      });
+
+      const request = new Request("http://localhost/api/publicaciones/publicacion-1", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          content: "Con foto",
+          imageUrl: "https://ejemplo.com/nueva.webp",
+        }),
+      });
+
+      const response = await PATCH(request, context);
+      expect(response.status).toBe(200);
+      expect(postUpdateMock).toHaveBeenCalledWith({
+        where: { id: "publicacion-1" },
+        data: {
+          content: "Con foto",
+          imageUrl: "https://ejemplo.com/nueva.webp",
+        },
+        select: {
+          id: true,
+          content: true,
+          imageUrl: true,
           updatedAt: true,
         },
       });

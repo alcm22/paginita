@@ -47,6 +47,7 @@ export async function consultarConversaciones(usuarioId: string) {
         select: {
           id: true,
           content: true,
+          imageUrl: true,
           senderId: true,
           read: true,
           createdAt: true,

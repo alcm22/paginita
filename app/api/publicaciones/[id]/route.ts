@@ -5,13 +5,28 @@ import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 
-const esquemaEdicion = z.object({
-  content: z
-    .string()
-    .trim()
-    .min(1, "El contenido no puede estar vacío.")
-    .max(5000, "El contenido no puede superar los 5000 caracteres."),
-});
+const esquemaEdicion = z
+  .object({
+    content: z
+      .string()
+      .trim()
+      .max(5000, "El contenido no puede superar los 5000 caracteres.")
+      .default(""),
+    imageUrl: z
+      .string()
+      .trim()
+      .url("La imagen debe ser una URL válida.")
+      .optional()
+      .nullable()
+      .or(z.literal("")),
+  })
+  .refine(
+    (data) => data.content.length > 0 || Boolean(data.imageUrl),
+    {
+      message: "La publicación debe tener texto o una imagen.",
+      path: ["content"],
+    },
+  );
 
 type ContextoRuta = {
   params: Promise<{ id: string }>;
@@ -61,7 +76,6 @@ export async function PATCH(request: Request, context: ContextoRuta) {
       );
     }
 
-    // Solo el autor puede editar su propia publicación
     if (post.authorId !== session.user.id) {
       return NextResponse.json(
         { error: "No tienes permiso para editar esta publicación." },
@@ -73,10 +87,14 @@ export async function PATCH(request: Request, context: ContextoRuta) {
       where: { id: postId },
       data: {
         content: validacion.data.content,
+        ...(validacion.data.imageUrl !== undefined
+          ? { imageUrl: validacion.data.imageUrl ? validacion.data.imageUrl : null }
+          : {}),
       },
       select: {
         id: true,
         content: true,
+        imageUrl: true,
         updatedAt: true,
       },
     });
@@ -117,7 +135,6 @@ export async function DELETE(_request: Request, context: ContextoRuta) {
       );
     }
 
-    // Solo el autor puede eliminar su propia publicación
     if (post.authorId !== session.user.id) {
       return NextResponse.json(
         { error: "No tienes permiso para eliminar esta publicación." },
