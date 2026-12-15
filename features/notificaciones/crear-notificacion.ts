@@ -4,7 +4,8 @@ export type TipoNotificacion =
   | "FRIEND_REQUEST"
   | "LIKE"
   | "COMMENT"
-  | "REPLY";
+  | "REPLY"
+  | "MENTION";
 
 type CrearNotificacionParams = {
   usuarioDestinoId: string;

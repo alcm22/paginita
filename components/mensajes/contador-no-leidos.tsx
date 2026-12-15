@@ -41,11 +41,11 @@ export function ContadorNoLeidos({ inicial }: { inicial: number }) {
   }
 
   return (
-    <span
-      aria-label={`${total} mensajes sin leer`}
-      className="ml-auto inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-blue-600 text-white text-xs font-semibold"
-    >
-      {total > 99 ? "99+" : total}
-    </span>
-  );
+      <span
+        aria-label={`${total} mensajes sin leer`}
+        className="ml-auto inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-[var(--accent)] text-[#102016] text-xs font-bold"
+      >
+        {total > 99 ? "99+" : total}
+      </span>
+    );
 }

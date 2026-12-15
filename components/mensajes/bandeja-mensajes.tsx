@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { formatearTiempo } from "@/features/fechas/formatear-tiempo";
 import { SubirImagen } from "@/components/ui/subir-imagen";
+import { ModalConfirmacion } from "@/components/ui/modal-confirmacion";
 
 export type UsuarioChat = {
   id: string;
@@ -89,6 +90,9 @@ export function BandejaMensajes({
   const [imagenAdjunta, setImagenAdjunta] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [errorEnvio, setErrorEnvio] = useState<string | null>(null);
+
+  const [mensajeAEliminar, setMensajeAEliminar] = useState<string | null>(null);
+  const [eliminandoMensaje, setEliminandoMensaje] = useState(false);
 
   const [busqueda, setBusqueda] = useState("");
   const [resultadosBusqueda, setResultadosBusqueda] = useState<UsuarioBusqueda[]>([]);
@@ -333,6 +337,36 @@ export function BandejaMensajes({
     }
   }
 
+  async function confirmarEliminarMensaje() {
+    if (!mensajeAEliminar) return;
+
+    const id = mensajeAEliminar;
+    setEliminandoMensaje(true);
+    setErrorEnvio(null);
+
+    try {
+      const res = await fetch(`/api/mensajes/mensaje/${id}`, {
+        method: "DELETE",
+      });
+
+      if (!res.ok) {
+        const data = (await res.json()) as { error?: string };
+        throw new Error(data.error ?? "No se pudo eliminar el mensaje.");
+      }
+
+      setMensajes((prev) => prev.filter((m) => m.id !== id));
+      setMensajeAEliminar(null);
+      void refrescarListaConversaciones();
+    } catch (err) {
+      setErrorEnvio(
+        err instanceof Error ? err.message : "Error al eliminar el mensaje.",
+      );
+      setMensajeAEliminar(null);
+    } finally {
+      setEliminandoMensaje(false);
+    }
+  }
+
   return (
     <div className="pg-card grid grid-cols-1 md:grid-cols-3 overflow-hidden min-h-[540px]">
       {/* Columna izquierda: buscador y conversaciones */}
@@ -512,9 +546,22 @@ export function BandejaMensajes({
                         )}
                         {msg.content && <span>{msg.content}</span>}
                       </div>
-                      <time className="text-[11px] text-[var(--muted)] mt-1">
-                        {formatearTiempo(new Date(msg.createdAt))}
-                      </time>
+
+                      <div className="flex items-center gap-2 mt-1 text-[11px] text-[var(--muted)]">
+                        <time>{formatearTiempo(new Date(msg.createdAt))}</time>
+                        {esMio && (
+                          <>
+                            <span>{msg.read ? "· Leído" : "· Enviado"}</span>
+                            <button
+                              type="button"
+                              onClick={() => setMensajeAEliminar(msg.id)}
+                              className="bg-transparent border-0 p-0 text-[11px] text-[var(--muted)] hover:text-[#f5b4b4] cursor-pointer"
+                            >
+                              · Eliminar
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </div>
                   );
                 })
@@ -584,6 +631,16 @@ export function BandejaMensajes({
           </>
         )}
       </section>
+
+      <ModalConfirmacion
+        abierto={mensajeAEliminar !== null}
+        titulo="Eliminar mensaje"
+        descripcion="¿Seguro que quieres eliminar este mensaje de la conversación?"
+        textoConfirmar="Eliminar"
+        cargando={eliminandoMensaje}
+        onConfirmar={() => void confirmarEliminarMensaje()}
+        onCancelar={() => setMensajeAEliminar(null)}
+      />
     </div>
   );
 }

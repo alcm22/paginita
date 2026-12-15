@@ -7,6 +7,7 @@ import { formatearTiempo } from "@/features/fechas/formatear-tiempo";
 import { FormularioRespuesta } from "@/components/publicaciones/formulario-respuesta";
 import { MenuOpciones } from "@/components/ui/menu-opciones";
 import { ModalConfirmacion } from "@/components/ui/modal-confirmacion";
+import { TextoConMenciones } from "@/components/ui/texto-con-menciones";
 
 type RespuestaComentario = {
   id: string;
@@ -347,7 +348,7 @@ export function ListaComentarios({
                   </div>
                 </div>
               ) : (
-                <p>{comentario.content}</p>
+                <p><TextoConMenciones texto={comentario.content} /></p>
               )}
 
               {comentario.replies.length > 0 && (
@@ -447,7 +448,7 @@ export function ListaComentarios({
                           </div>
                         </div>
                       ) : (
-                        <p>{respuesta.content}</p>
+                        <p><TextoConMenciones texto={respuesta.content} /></p>
                       )}
                     </li>
                   ))}

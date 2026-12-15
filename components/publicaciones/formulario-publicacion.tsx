@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { SubirImagen } from "@/components/ui/subir-imagen";
 
 function esUrlHttpValida(valor: string): boolean {
   try {
@@ -86,24 +87,50 @@ export function FormularioPublicacion() {
           disabled={enviando}
         />
 
-        <div className="mt-1">
-          <label htmlFor="imagen-publicacion" className="block mb-1">
-            Imagen (URL opcional)
-          </label>
-          <input
-            id="imagen-publicacion"
-            name="imageUrl"
-            type="url"
-            value={imageUrl}
-            onChange={(event) => setImageUrl(event.target.value)}
-            placeholder="https://ejemplo.com/foto.jpg"
-            disabled={enviando}
-            className="pg-input"
+        <div className="flex flex-wrap items-center gap-2">
+          <SubirImagen
+            carpeta="publicaciones"
+            maxLado={1600}
+            etiqueta={imageUrl ? "Cambiar foto" : "Añadir foto"}
+            deshabilitado={enviando}
+            alSubir={(url) => setImageUrl(url)}
           />
+
+          {imageUrl && (
+            <button
+              type="button"
+              disabled={enviando}
+              onClick={() => setImageUrl("")}
+              className="pg-btn-secundario text-xs"
+            >
+              Quitar foto
+            </button>
+          )}
         </div>
 
+        <details className="text-xs text-[var(--muted)]">
+          <summary className="cursor-pointer hover:text-[var(--text)]">
+            O pegar enlace de imagen manualmente
+          </summary>
+          <div className="mt-2">
+            <label htmlFor="imagen-publicacion" className="sr-only">
+              Imagen (URL opcional)
+            </label>
+            <input
+              id="imagen-publicacion"
+              name="imageUrl"
+              type="url"
+              value={imageUrl}
+              onChange={(event) => setImageUrl(event.target.value)}
+              placeholder="https://ejemplo.com/foto.jpg"
+              disabled={enviando}
+              className="pg-input"
+            />
+          </div>
+        </details>
+
         {mostrarPreview && (
-          <div className="mt-2 rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--background)] max-w-md">
+          <div className="mt-1 rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--background)] max-w-md">
             <Image
               src={imagenLimpia}
               alt="Vista previa de la imagen"

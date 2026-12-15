@@ -171,3 +171,18 @@ No marcar una funcionalidad como terminada sin comprobarla.
 
 - **Pruebas ejecutadas y resultados:**
   - `pnpm check` (`eslint .`, `tsc --noEmit`, `vitest run` con 19 archivos / 103 tests, `next build`) y `pnpm test:e2e` (Playwright Chromium): todos pasando en verde.
+
+## Registro de trabajo - 15/12/2026 (Bloque 5 completo)
+
+- **Tareas realizadas:**
+  1. Limpieza automática de imágenes antiguas en Vercel Blob al editar/borrar publicaciones, cambiar avatar o borrar mensajes.
+  2. Respuestas plegables en comentarios, botón **Compartir** (copiar enlace) en publicaciones y enlace **Ver publicación** en el visor de `/fotos`.
+  3. Menciones `@usuario` con enlaces a perfiles y notificación automática `MENTION` en publicaciones, comentarios y respuestas.
+  4. Estado `Leído / Enviado` y eliminación de mensajes propios en `/mensajes` (`/api/mensajes/mensaje/[mensajeId]`).
+
+- **Pruebas ejecutadas y resultados:**
+  - `pnpm check` (`eslint .`, `tsc --noEmit`, `vitest run` con 22 archivos / 111 tests, `next build` con 28 rutas) y `pnpm test:e2e` (Playwright Chromium): todos pasando en verde.
+
+- **Estado actual y próximos pasos sugeridos para la siguiente sesión:**
+  - Producción desplegada en Vercel (`https://paginita-ebon.vercel.app`) con Neon PostgreSQL y Vercel Blob.
+  - Siguientes mejoras opcionales: avisos flotantes (*toasts*), botón "Eliminar cuenta" en `/configuracion`, indicador de nuevas publicaciones en `/inicio`, silenciar `stderr` de `crearNotificacion` en 4 tests antiguos y ampliar E2E (mensajes/bloqueos).

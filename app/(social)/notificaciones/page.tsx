@@ -30,6 +30,8 @@ export default async function NotificacionesPage() {
         return "te ha enviado una solicitud de amistad.";
       default:
         return "ha interactuado contigo.";
+      case "MENTION":
+        return "te ha mencionado en una publicación.";
     }
   }
 

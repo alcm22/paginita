@@ -5,6 +5,7 @@ import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { crearNotificacion } from "@/features/notificaciones/crear-notificacion";
+import { notificarMenciones } from "@/features/notificaciones/menciones";
 
 const esquemaComentario = z.object({
   content: z.string().trim().min(1, "El comentario no puede estar vacío.").max(
@@ -93,6 +94,13 @@ export async function POST(
       actorId: usuarioId,
       tipo: "COMMENT",
       publicacionId,
+    });
+
+    await notificarMenciones({
+      texto: resultado.data.content,
+      actorId: usuarioId,
+      publicacionId,
+      excluirIds: [publicacion.authorId],
     });
 
     return NextResponse.json({ comentario }, { status: 201 });

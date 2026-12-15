@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { createPostSchema } from "@/features/publicaciones/validation";
+import { notificarMenciones } from "@/features/notificaciones/menciones";
 
 export async function POST(request: Request) {
   const session = await getServerSession(authOptions);
@@ -63,6 +64,12 @@ export async function POST(request: Request) {
           },
         },
       },
+    });
+
+    await notificarMenciones({
+      texto: result.data.content,
+      actorId: session.user.id,
+      publicacionId: post.id,
     });
 
     return NextResponse.json(post, { status: 201 });

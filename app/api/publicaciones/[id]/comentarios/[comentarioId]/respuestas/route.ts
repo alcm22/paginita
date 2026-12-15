@@ -5,6 +5,7 @@ import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { crearNotificacion } from "@/features/notificaciones/crear-notificacion";
+import { notificarMenciones } from "@/features/notificaciones/menciones";
 
 const esquemaRespuesta = z.object({
   content: z.string().trim().min(1).max(2000),
@@ -101,6 +102,13 @@ export async function POST(
       actorId: usuarioId,
       tipo: "REPLY",
       publicacionId,
+    });
+
+    await notificarMenciones({
+      texto: validacion.data.content,
+      actorId: usuarioId,
+      publicacionId,
+      excluirIds: [comentario.authorId],
     });
 
     return NextResponse.json(

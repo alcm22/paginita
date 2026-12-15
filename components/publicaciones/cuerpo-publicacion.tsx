@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { MenuOpciones } from "@/components/ui/menu-opciones";
 import { ModalConfirmacion } from "@/components/ui/modal-confirmacion";
 import { SubirImagen } from "@/components/ui/subir-imagen";
+import { TextoConMenciones } from "@/components/ui/texto-con-menciones";
 
 type Props = {
   publicacionId: string;
@@ -163,7 +164,7 @@ export function CuerpoPublicacion({
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
           {contenidoInicial && (
-            <p className="texto-publicacion !mt-0">{contenidoInicial}</p>
+            <p className="texto-publicacion !mt-0"><TextoConMenciones texto={contenidoInicial} /></p>
           )}
         </div>
 
