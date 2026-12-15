@@ -37,6 +37,9 @@ vi.mock("@/lib/db", () => ({
       findUnique: requestFindUniqueMock,
       create: requestCreateMock,
     },
+    notification: {
+      create: vi.fn(),
+    },
   },
 }));
 

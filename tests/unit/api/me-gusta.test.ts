@@ -24,6 +24,9 @@ vi.mock("@/lib/db", () => ({
       delete: vi.fn(),
       count: vi.fn(),
     },
+    notification: {
+      create: vi.fn(),
+    },
   },
 }));
 

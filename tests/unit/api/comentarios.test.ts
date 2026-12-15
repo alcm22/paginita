@@ -24,6 +24,9 @@ vi.mock("@/lib/db", () => ({
     comment: {
       create: commentCreateMock,
     },
+    notification: {
+      create: vi.fn(),
+    },
   },
 }));
 
