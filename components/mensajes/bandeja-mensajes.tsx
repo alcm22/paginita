@@ -6,6 +6,7 @@ import Link from "next/link";
 import { formatearTiempo } from "@/features/fechas/formatear-tiempo";
 import { SubirImagen } from "@/components/ui/subir-imagen";
 import { ModalConfirmacion } from "@/components/ui/modal-confirmacion";
+import { VisorImagen } from "@/components/ui/visor-imagen";
 
 export type UsuarioChat = {
   id: string;
@@ -93,6 +94,7 @@ export function BandejaMensajes({
 
   const [mensajeAEliminar, setMensajeAEliminar] = useState<string | null>(null);
   const [eliminandoMensaje, setEliminandoMensaje] = useState(false);
+  const [imagenAmpliada, setImagenAmpliada] = useState<string | null>(null);
 
   const [busqueda, setBusqueda] = useState("");
   const [resultadosBusqueda, setResultadosBusqueda] = useState<UsuarioBusqueda[]>([]);
@@ -554,7 +556,14 @@ export function BandejaMensajes({
                         }`}
                       >
                         {msg.imageUrl && (
-                          <div className="mb-1.5 rounded-lg overflow-hidden bg-black/20">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setImagenAmpliada(msg.imageUrl ?? null)
+                            }
+                            aria-label="Ampliar imagen del mensaje"
+                            className="mb-1.5 block p-0 border-0 rounded-lg overflow-hidden bg-black/20 cursor-zoom-in hover:opacity-95 transition-opacity"
+                          >
                             <Image
                               src={msg.imageUrl}
                               alt="Imagen adjunta en el mensaje"
@@ -563,7 +572,7 @@ export function BandejaMensajes({
                               unoptimized
                               className="max-h-60 w-auto object-cover"
                             />
-                          </div>
+                          </button>
                         )}
                         {msg.content && <span>{msg.content}</span>}
                       </div>
@@ -662,6 +671,13 @@ export function BandejaMensajes({
         onConfirmar={() => void confirmarEliminarMensaje()}
         onCancelar={() => setMensajeAEliminar(null)}
       />
+
+      <VisorImagen
+        url={imagenAmpliada}
+        alt="Imagen adjunta en el mensaje"
+        alCerrar={() => setImagenAmpliada(null)}
+      />
+      
     </div>
   );
 }

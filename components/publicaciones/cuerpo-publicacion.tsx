@@ -8,6 +8,7 @@ import { ModalConfirmacion } from "@/components/ui/modal-confirmacion";
 import { SubirImagen } from "@/components/ui/subir-imagen";
 import { TextoConMenciones } from "@/components/ui/texto-con-menciones";
 import { useToast } from "@/components/ui/toast";
+import { VisorImagen } from "@/components/ui/visor-imagen";
 
 type Props = {
   publicacionId: string;
@@ -29,6 +30,7 @@ export function CuerpoPublicacion({
   const [imageUrlEditada, setImageUrlEditada] = useState(imagenUrl ?? "");
   const [guardando, setGuardando] = useState(false);
   const [confirmarEliminar, setConfirmarEliminar] = useState(false);
+  const [verImagen, setVerImagen] = useState(false);
   const [eliminando, setEliminando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -201,7 +203,12 @@ export function CuerpoPublicacion({
       </div>
 
       {imagenUrl && (
-        <div className="mt-3 rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--background)]">
+        <button
+          type="button"
+          onClick={() => setVerImagen(true)}
+          aria-label="Ampliar imagen de la publicación"
+          className="mt-3 block w-full p-0 rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--background)] cursor-zoom-in hover:opacity-95 transition-opacity"
+        >
           <Image
             src={imagenUrl}
             alt="Imagen de la publicación"
@@ -210,7 +217,7 @@ export function CuerpoPublicacion({
             unoptimized
             className="w-full max-h-[480px] object-cover"
           />
-        </div>
+        </button>
       )}
 
       {error && (
@@ -228,6 +235,13 @@ export function CuerpoPublicacion({
         onConfirmar={() => void eliminar()}
         onCancelar={() => setConfirmarEliminar(false)}
       />
+
+      <VisorImagen
+        url={verImagen && imagenUrl ? imagenUrl : null}
+        alt="Imagen de la publicación"
+        alCerrar={() => setVerImagen(false)}
+      />
+      
     </div>
   );
 }
