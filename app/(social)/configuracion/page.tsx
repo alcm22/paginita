@@ -8,6 +8,7 @@ import { ListaBloqueados } from "@/components/perfil/lista-bloqueados";
 import { consultarUsuariosBloqueados } from "@/features/bloqueos/consultar-bloqueos";
 import { FormularioCambiarContrasena } from "@/components/perfil/formulario-cambiar-contrasena";
 import { EliminarCuenta } from "@/components/perfil/eliminar-cuenta";
+import { ExportarDatos } from "@/components/perfil/exportar-datos";
 
 export default async function ConfiguracionPage() {
   const session = await getServerSession(authOptions);
@@ -53,8 +54,10 @@ export default async function ConfiguracionPage() {
 
       <ListaBloqueados bloqueados={bloqueados} />
 
+      <ExportarDatos />
+
       <EliminarCuenta />
-      
+
     </section>
   );
 }
