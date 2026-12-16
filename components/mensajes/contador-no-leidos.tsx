@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 
+const INTERVALO_MS = 25000;
+
 export function ContadorNoLeidos({ inicial }: { inicial: number }) {
   const [total, setTotal] = useState(inicial);
   const pathname = usePathname();
@@ -27,12 +29,27 @@ export function ContadorNoLeidos({ inicial }: { inicial: number }) {
       void actualizar();
     }
 
+    function alCambiarVisibilidad() {
+      if (document.visibilityState === "visible") {
+        void actualizar();
+      }
+    }
+
     window.addEventListener("paginita:mensajes-actualizados", manejarEvento);
+    document.addEventListener("visibilitychange", alCambiarVisibilidad);
     void actualizar();
+
+    const intervalo = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void actualizar();
+      }
+    }, INTERVALO_MS);
 
     return () => {
       activo = false;
+      clearInterval(intervalo);
       window.removeEventListener("paginita:mensajes-actualizados", manejarEvento);
+      document.removeEventListener("visibilitychange", alCambiarVisibilidad);
     };
   }, [pathname]);
 
@@ -41,11 +58,11 @@ export function ContadorNoLeidos({ inicial }: { inicial: number }) {
   }
 
   return (
-      <span
-        aria-label={`${total} mensajes sin leer`}
-        className="ml-auto inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-[var(--accent)] text-[#102016] text-xs font-bold"
-      >
-        {total > 99 ? "99+" : total}
-      </span>
-    );
+    <span
+      aria-label={`${total} mensajes sin leer`}
+      className="ml-auto inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-[var(--accent)] text-[#102016] text-xs font-bold"
+    >
+      {total > 99 ? "99+" : total}
+    </span>
+  );
 }

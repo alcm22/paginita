@@ -197,33 +197,54 @@ export function BandejaMensajes({
   }, [conversacionInicialId]);
 
   useEffect(() => {
-    const intervalo = setInterval(() => {
-      void refrescarListaConversaciones();
-      if (conversacionActivaId) {
-        void fetch(`/api/mensajes/${conversacionActivaId}`, { cache: "no-store" })
-          .then((res) => (res.ok ? res.json() : null))
-          .then(
-            (
-              data: {
-                mensajes?: MensajeItem[];
-                puedeResponder?: boolean;
-                motivoBloqueo?: string | null;
-              } | null,
-            ) => {
-              if (!data?.mensajes) return;
-              setMensajes(data.mensajes);
-              if (typeof data.puedeResponder === "boolean") {
-                setPuedeResponder(data.puedeResponder);
-                setMotivoBloqueo(data.motivoBloqueo ?? null);
-              }
-              window.dispatchEvent(new Event("paginita:mensajes-actualizados"));
-            },
-          )
-          .catch(() => {});
+    let cancelado = false;
+
+    async function refrescarSiVisible() {
+      if (document.visibilityState !== "visible") return;
+
+      await refrescarListaConversaciones();
+      if (cancelado || !conversacionActivaId) return;
+
+      try {
+        const res = await fetch(`/api/mensajes/${conversacionActivaId}`, {
+          cache: "no-store",
+        });
+        if (!res.ok || cancelado) return;
+        const data = (await res.json()) as {
+          mensajes?: MensajeItem[];
+          puedeResponder?: boolean;
+          motivoBloqueo?: string | null;
+        };
+        if (cancelado || !data.mensajes) return;
+
+        setMensajes(data.mensajes);
+        if (typeof data.puedeResponder === "boolean") {
+          setPuedeResponder(data.puedeResponder);
+          setMotivoBloqueo(data.motivoBloqueo ?? null);
+        }
+        window.dispatchEvent(new Event("paginita:mensajes-actualizados"));
+      } catch {
+        // Ignoramos errores puntuales de refresco
       }
+    }
+
+    const intervalo = setInterval(() => {
+      void refrescarSiVisible();
     }, 10000);
 
-    return () => clearInterval(intervalo);
+    function alCambiarVisibilidad() {
+      if (document.visibilityState === "visible") {
+        void refrescarSiVisible();
+      }
+    }
+
+    document.addEventListener("visibilitychange", alCambiarVisibilidad);
+
+    return () => {
+      cancelado = true;
+      clearInterval(intervalo);
+      document.removeEventListener("visibilitychange", alCambiarVisibilidad);
+    };
   }, [conversacionActivaId]);
 
   useEffect(() => {

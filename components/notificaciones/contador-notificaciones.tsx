@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 
+const INTERVALO_MS = 25000;
+
 export function ContadorNotificaciones({ inicial }: { inicial: number }) {
   const [total, setTotal] = useState(inicial);
   const pathname = usePathname();
@@ -29,15 +31,30 @@ export function ContadorNotificaciones({ inicial }: { inicial: number }) {
       void actualizar();
     }
 
+    function alCambiarVisibilidad() {
+      if (document.visibilityState === "visible") {
+        void actualizar();
+      }
+    }
+
     window.addEventListener("paginita:notificaciones-actualizadas", manejarEvento);
+    document.addEventListener("visibilitychange", alCambiarVisibilidad);
     void actualizar();
+
+    const intervalo = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void actualizar();
+      }
+    }, INTERVALO_MS);
 
     return () => {
       activo = false;
+      clearInterval(intervalo);
       window.removeEventListener(
         "paginita:notificaciones-actualizadas",
         manejarEvento,
       );
+      document.removeEventListener("visibilitychange", alCambiarVisibilidad);
     };
   }, [pathname]);
 
