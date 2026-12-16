@@ -158,13 +158,11 @@ export async function consultarPublicacionesGuardadas(usuarioId: string) {
   return guardados.map((item) => item.post);
 }
 
-export async function consultarFeedPaginado(
-  usuarioId?: string,
-  filtro: FiltroFeed = "todos",
-  opciones?: { busqueda?: string; limite?: number },
-) {
-  const limite = Math.min(Math.max(opciones?.limite ?? 20, 1), 100);
-  const busqueda = opciones?.busqueda?.trim() ?? "";
+async function construirCondicionesFeed(
+  usuarioId: string | undefined,
+  filtro: FiltroFeed,
+  busqueda: string,
+): Promise<Prisma.PostWhereInput[] | null> {
   const condiciones: Prisma.PostWhereInput[] = [];
 
   if (usuarioId) {
@@ -178,7 +176,7 @@ export async function consultarFeedPaginado(
 
   if (filtro === "amigos") {
     if (!usuarioId) {
-      return { publicaciones: [], hayMas: false };
+      return null;
     }
 
     const amistades = await prisma.friendship.findMany({
@@ -212,6 +210,27 @@ export async function consultarFeedPaginado(
     });
   }
 
+  return condiciones;
+}
+
+export async function consultarFeedPaginado(
+  usuarioId?: string,
+  filtro: FiltroFeed = "todos",
+  opciones?: { busqueda?: string; limite?: number },
+) {
+  const limite = Math.min(Math.max(opciones?.limite ?? 20, 1), 100);
+  const busqueda = opciones?.busqueda?.trim() ?? "";
+
+  const condiciones = await construirCondicionesFeed(
+    usuarioId,
+    filtro,
+    busqueda,
+  );
+
+  if (!condiciones) {
+    return { publicaciones: [], hayMas: false };
+  }
+
   const resultados = await prisma.post.findMany({
     where: condiciones.length > 0 ? { AND: condiciones } : undefined,
     orderBy: {
@@ -225,4 +244,35 @@ export async function consultarFeedPaginado(
     publicaciones: resultados.slice(0, limite),
     hayMas: resultados.length > limite,
   };
+}
+
+export async function contarPublicacionesNuevas(
+  usuarioId: string | undefined,
+  filtro: FiltroFeed,
+  desde: Date,
+  busqueda = "",
+): Promise<number> {
+  const condiciones = await construirCondicionesFeed(
+    usuarioId,
+    filtro,
+    busqueda.trim(),
+  );
+
+  if (!condiciones) {
+    return 0;
+  }
+
+  condiciones.push({
+    createdAt: { gt: desde },
+  });
+
+  if (usuarioId) {
+    condiciones.push({
+      authorId: { not: usuarioId },
+    });
+  }
+
+  return prisma.post.count({
+    where: { AND: condiciones },
+  });
 }

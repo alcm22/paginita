@@ -14,6 +14,7 @@ import { BotonGuardar } from "@/components/publicaciones/boton-guardar";
 import { ListaComentarios } from "@/components/publicaciones/lista-comentarios";
 import { CuerpoPublicacion } from "@/components/publicaciones/cuerpo-publicacion";
 import { BotonCompartir } from "@/components/publicaciones/boton-compartir";
+import { AvisoNuevasPublicaciones } from "@/components/publicaciones/aviso-nuevas-publicaciones";
 
 type InicioPageProps = {
   searchParams?: Promise<{ filtro?: string; q?: string; limite?: string }>;
@@ -54,6 +55,8 @@ export default async function InicioPage({ searchParams }: InicioPageProps) {
     filtro,
     { busqueda: q, limite },
   );
+
+  const desdeInicial = (publicaciones[0]?.createdAt ?? new Date()).toISOString();
 
   return (
     <section className="inicio">
@@ -108,6 +111,13 @@ export default async function InicioPage({ searchParams }: InicioPageProps) {
             </Link>
           )}
         </form>
+
+        <AvisoNuevasPublicaciones
+          key={`${filtro}-${q}-${desdeInicial}`}
+          filtro={filtro}
+          busqueda={q}
+          desdeInicial={desdeInicial}
+        />
 
         {publicaciones.length === 0 ? (
           <div className="muro-vacio">
