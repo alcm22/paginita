@@ -186,3 +186,28 @@ No marcar una funcionalidad como terminada sin comprobarla.
 - **Estado actual y próximos pasos sugeridos para la siguiente sesión:**
   - Producción desplegada en Vercel (`https://paginita-ebon.vercel.app`) con Neon PostgreSQL y Vercel Blob.
   - Siguientes mejoras opcionales: avisos flotantes (*toasts*), botón "Eliminar cuenta" en `/configuracion`, indicador de nuevas publicaciones en `/inicio`, silenciar `stderr` de `crearNotificacion` en 4 tests antiguos y ampliar E2E (mensajes/bloqueos).
+
+  ## Registro de trabajo - 16/12/2026 (Bloque 6 completo)
+
+- **Tareas realizadas:**
+  1. Limpiado el `stderr` de `crearNotificacion` añadiendo el mock de `notification` en los 4 tests unitarios antiguos (`me-gusta`, `solicitudes`, `comentarios` y `respuestas-comentarios`).
+  2. Implementado sistema global de avisos flotantes (*toasts*) en `components/ui/toast.tsx` (`ToastProvider`, `useToast`) montado en `app/layout.tsx` e integrado en compartir enlace, guardar, editar/borrar publicaciones y cambio de contraseña.
+  3. Añadido indicador de nuevas publicaciones en `/inicio` (`/api/publicaciones/nuevas`, `contarPublicacionesNuevas` y `AvisoNuevasPublicaciones` con comprobación en pestaña visible sin recargar ni perder el scroll).
+  4. Implementada eliminación definitiva de cuenta en `/configuracion` (`DELETE /api/usuarios/cuenta` con verificación de contraseña actual, cierre de sesión y limpieza de blobs de avatar, publicaciones y mensajes en Vercel Blob).
+  5. Ampliada la cobertura E2E en Playwright (`tests/e2e/mensajes-bloqueos-cuenta.spec.ts`) cubriendo mensajería 1 a 1 (`Enviado` / `Leído` y borrado), bloqueos/desbloqueos, toasts y eliminación de cuenta.
+  6. Confirmada la rotación previa de credenciales de Neon.
+
+- **Archivos principales creados/modificados:**
+  - `tests/unit/api/me-gusta.test.ts`, `solicitudes.test.ts`, `comentarios.test.ts`, `respuestas-comentarios.test.ts`
+  - `components/ui/toast.tsx`, `app/layout.tsx`, `tests/unit/toast.test.tsx`
+  - `components/publicaciones/boton-compartir.tsx`, `boton-guardar.tsx`, `cuerpo-publicacion.tsx`, `components/perfil/formulario-cambiar-contrasena.tsx`
+  - `features/publicaciones/consultar-publicaciones.ts`, `app/api/publicaciones/nuevas/route.ts`, `components/publicaciones/aviso-nuevas-publicaciones.tsx`, `app/(social)/inicio/page.tsx`, `tests/unit/api/publicaciones-nuevas.test.ts`
+  - `app/api/usuarios/cuenta/route.ts`, `components/perfil/eliminar-cuenta.tsx`, `app/(social)/configuracion/page.tsx`, `tests/unit/api/eliminar-cuenta.test.ts`
+  - `tests/e2e/mensajes-bloqueos-cuenta.spec.ts`
+
+- **Pruebas ejecutadas y resultados:**
+  - `pnpm check`: `eslint .`, `tsc --noEmit`, `vitest run` (24 suites / 118 tests) y `next build` todos en verde.
+  - `pnpm test:e2e`: 2 suites E2E en Chromium (`flujo-principal.spec.ts` y `mensajes-bloqueos-cuenta.spec.ts`) pasando al 100%.
+
+- **Estado actual:**
+  - Todas las mejoras planificadas del Bloque 6 completadas y verificadas. Listo para `git push` y despliegue automático en Vercel.
