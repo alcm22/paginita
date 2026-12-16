@@ -13,22 +13,31 @@ import { BotonAccionPerfil } from "@/components/perfil/boton-accion-perfil";
 import { BotonBloquear } from "@/components/perfil/boton-bloquear";
 import { CuerpoPublicacion } from "@/components/publicaciones/cuerpo-publicacion";
 import { BotonCompartir } from "@/components/publicaciones/boton-compartir";
+import { GaleriaPerfil } from "@/components/perfil/galeria-perfil";
 
 type PageProps = {
   params: Promise<{ username: string }>;
+  searchParams?: Promise<{ tab?: string }>;
 };
 
-export default async function PerfilUsuarioPage({ params }: PageProps) {
-  const { username } = await params;
-  const session = await getServerSession(authOptions);
+export default async function PerfilUsuarioPage({
+  params,
+  searchParams,
+}: PageProps) {
+  const [{ username }, resolvedSearchParams, session] = await Promise.all([
+    params,
+    searchParams,
+    getServerSession(authOptions),
+  ]);
 
+  const tab = resolvedSearchParams?.tab === "fotos" ? "fotos" : "publicaciones";
   const datos = await consultarPerfil(username, session?.user?.id);
 
   if (!datos) {
     notFound();
   }
 
-  const { usuario, estadoAmistad, publicaciones, bloqueo } = datos;
+  const { usuario, estadoAmistad, publicaciones, fotos, bloqueo } = datos;
 
   if (bloqueo.meHaBloqueado) {
     return (
@@ -158,13 +167,40 @@ export default async function PerfilUsuarioPage({ params }: PageProps) {
         </div>
       </header>
 
-      {/* Muro de publicaciones del usuario */}
+      {/* Pestañas de contenido del perfil */}
+      
       <section aria-labelledby="titulo-publicaciones">
-        <h2 id="titulo-publicaciones" className="text-lg font-bold mb-4">
-          Publicaciones
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3 mb-4">
+          <h2 id="titulo-publicaciones" className="text-lg font-bold m-0">
+            {tab === "fotos" ? "Fotos" : "Publicaciones"}
+          </h2>
 
-        {publicaciones.length === 0 ? (
+          <nav className="flex gap-2" aria-label="Contenido del perfil">
+            <Link
+              href={`/perfil/${usuario.username}`}
+              className={tab === "publicaciones" ? "pg-tab-activa" : "pg-tab"}
+            >
+              Publicaciones ({usuario.totalPublicaciones})
+            </Link>
+            <Link
+              href={`/perfil/${usuario.username}?tab=fotos`}
+              className={tab === "fotos" ? "pg-tab-activa" : "pg-tab"}
+            >
+              Fotos ({usuario.totalFotos})
+            </Link>
+          </nav>
+        </div>
+
+        {tab === "fotos" ? (
+          <GaleriaPerfil
+            fotos={fotos.map((foto) => ({
+              id: foto.id,
+              imageUrl: foto.imageUrl,
+              content: foto.content,
+              createdAt: foto.createdAt.toISOString(),
+            }))}
+          />
+        ) : publicaciones.length === 0 ? (
           <div className="pg-vacio">
             <p>Este usuario todavía no ha compartido ninguna publicación.</p>
           </div>

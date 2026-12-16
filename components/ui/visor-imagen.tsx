@@ -2,16 +2,21 @@
 
 import { useEffect } from "react";
 import Image from "next/image";
+import Link from "next/link";
 
 type VisorImagenProps = {
   url: string | null;
   alt?: string;
+  enlaceHref?: string;
+  enlaceTexto?: string;
   alCerrar: () => void;
 };
 
 export function VisorImagen({
   url,
   alt = "Imagen ampliada",
+  enlaceHref,
+  enlaceTexto = "Ver publicación",
   alCerrar,
 }: VisorImagenProps) {
   useEffect(() => {
@@ -47,6 +52,11 @@ export function VisorImagen({
           </span>
 
           <div className="flex items-center gap-2 shrink-0">
+            {enlaceHref && (
+              <Link href={enlaceHref} className="pg-btn text-xs">
+                {enlaceTexto}
+              </Link>
+            )}
             <a
               href={url}
               target="_blank"

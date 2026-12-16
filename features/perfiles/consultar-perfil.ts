@@ -48,20 +48,50 @@ export async function consultarPerfil(
           createdAt: usuario.createdAt,
           totalAmigos: 0,
           totalPublicaciones: 0,
+          totalFotos: 0,
         },
         estadoAmistad: "NINGUNA" as const,
         publicaciones: [],
+        fotos: [],
         bloqueo,
       };
     }
   }
 
   // Contar amistades totales del usuario
-  const totalAmigos = await prisma.friendship.count({
-    where: {
-      OR: [{ userAId: usuario.id }, { userBId: usuario.id }],
-    },
-  });
+
+  const [totalAmigos, totalFotos, fotosRaw] = await Promise.all([
+    prisma.friendship.count({
+      where: {
+        OR: [{ userAId: usuario.id }, { userBId: usuario.id }],
+      },
+    }),
+    prisma.post.count({
+      where: {
+        authorId: usuario.id,
+        imageUrl: { not: null },
+      },
+    }),
+    prisma.post.findMany({
+      where: {
+        authorId: usuario.id,
+        imageUrl: { not: null },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 60,
+      select: {
+        id: true,
+        imageUrl: true,
+        content: true,
+        createdAt: true,
+      },
+    }),
+  ]);
+
+  const fotos = fotosRaw.filter(
+    (foto): foto is typeof foto & { imageUrl: string } =>
+      Boolean(foto.imageUrl),
+  );
 
   // Determinar la relación de amistad con el usuario que navega
   let estadoAmistad: EstadoAmistad = "NINGUNA";
@@ -185,9 +215,11 @@ export async function consultarPerfil(
       ...usuario,
       totalAmigos,
       totalPublicaciones: usuario._count.posts,
+      totalFotos,
     },
     estadoAmistad,
     publicaciones,
+    fotos,
     bloqueo: { bloqueadoPorMi: false, meHaBloqueado: false },
   };
 }
