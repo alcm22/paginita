@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useToast } from "@/components/ui/toast";
 
 export function BotonGuardar({
   publicacionId,
@@ -13,6 +14,7 @@ export function BotonGuardar({
   refrescarAlCambiar?: boolean;
 }) {
   const router = useRouter();
+  const { mostrarToast } = useToast();
   const [guardado, setGuardado] = useState(guardadoInicial);
   const [cargando, setCargando] = useState(false);
 
@@ -24,16 +26,23 @@ export function BotonGuardar({
       const res = await fetch(`/api/publicaciones/${publicacionId}/guardar`, {
         method: "POST",
       });
-      if (!res.ok) return;
+      if (!res.ok) {
+        mostrarToast("No se pudo actualizar guardados", "error");
+        return;
+      }
       const datos = (await res.json()) as { saved?: boolean };
       if (typeof datos.saved === "boolean") {
         setGuardado(datos.saved);
+        mostrarToast(
+          datos.saved ? "Publicación guardada" : "Quitada de guardados",
+          datos.saved ? "exito" : "info",
+        );
         if (refrescarAlCambiar) {
           router.refresh();
         }
       }
     } catch {
-      // Ignoramos errores puntuales de red
+      mostrarToast("Error de conexión al guardar", "error");
     } finally {
       setCargando(false);
     }

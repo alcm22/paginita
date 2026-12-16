@@ -7,6 +7,7 @@ import { MenuOpciones } from "@/components/ui/menu-opciones";
 import { ModalConfirmacion } from "@/components/ui/modal-confirmacion";
 import { SubirImagen } from "@/components/ui/subir-imagen";
 import { TextoConMenciones } from "@/components/ui/texto-con-menciones";
+import { useToast } from "@/components/ui/toast";
 
 type Props = {
   publicacionId: string;
@@ -22,6 +23,7 @@ export function CuerpoPublicacion({
   esAutor,
 }: Props) {
   const router = useRouter();
+  const { mostrarToast } = useToast();
   const [editando, setEditando] = useState(false);
   const [contenido, setContenido] = useState(contenidoInicial);
   const [imageUrlEditada, setImageUrlEditada] = useState(imagenUrl ?? "");
@@ -55,9 +57,12 @@ export function CuerpoPublicacion({
       }
 
       setEditando(false);
+      mostrarToast("Publicación actualizada", "exito");
       router.refresh();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Error inesperado");
+      const mensaje = err instanceof Error ? err.message : "Error inesperado";
+      setError(mensaje);
+      mostrarToast(mensaje, "error");
     } finally {
       setGuardando(false);
     }
@@ -78,9 +83,12 @@ export function CuerpoPublicacion({
       }
 
       setConfirmarEliminar(false);
+      mostrarToast("Publicación eliminada", "exito");
       router.refresh();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Error al eliminar");
+      const mensaje = err instanceof Error ? err.message : "Error al eliminar";
+      setError(mensaje);
+      mostrarToast(mensaje, "error");
       setConfirmarEliminar(false);
     } finally {
       setEliminando(false);

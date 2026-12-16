@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useToast } from "@/components/ui/toast";
 
 export function FormularioCambiarContrasena() {
+  const { mostrarToast } = useToast();
   const [actual, setActual] = useState("");
   const [nueva, setNueva] = useState("");
   const [confirmacion, setConfirmacion] = useState("");
@@ -44,6 +46,7 @@ export function FormularioCambiarContrasena() {
       setNueva("");
       setConfirmacion("");
       setExito(true);
+      mostrarToast("Contraseña actualizada", "exito");
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Error inesperado al guardar.",

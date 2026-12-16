@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useToast } from "@/components/ui/toast";
 
 export function BotonCompartir({
   publicacionId,
@@ -8,6 +9,7 @@ export function BotonCompartir({
   publicacionId: string;
 }) {
   const [copiado, setCopiado] = useState(false);
+  const { mostrarToast } = useToast();
 
   async function copiarEnlace() {
     const url = `${window.location.origin}/publicaciones/${publicacionId}`;
@@ -15,6 +17,7 @@ export function BotonCompartir({
     try {
       await navigator.clipboard.writeText(url);
       setCopiado(true);
+      mostrarToast("Enlace copiado al portapapeles", "exito");
       setTimeout(() => setCopiado(false), 2500);
     } catch {
       window.prompt("Copia este enlace:", url);
