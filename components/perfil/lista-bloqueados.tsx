@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { useToast } from "@/components/ui/toast";
 
 type UsuarioBloqueado = {
   id: string;
@@ -20,6 +21,7 @@ export function ListaBloqueados({
   bloqueados: UsuarioBloqueado[];
 }) {
   const router = useRouter();
+  const { mostrarToast } = useToast();
   const [procesandoId, setProcesandoId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -39,9 +41,13 @@ export function ListaBloqueados({
         throw new Error(data.error ?? "No se pudo desbloquear.");
       }
 
+      mostrarToast("Usuario desbloqueado", "info");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error al desbloquear.");
+      const msg =
+        err instanceof Error ? err.message : "Error al desbloquear.";
+      setError(msg);
+      mostrarToast(msg, "error");
     } finally {
       setProcesandoId(null);
     }

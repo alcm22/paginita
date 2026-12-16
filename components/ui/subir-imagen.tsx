@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { comprimirImagen } from "@/features/imagenes/comprimir-imagen";
+import { useToast } from "@/components/ui/toast";
 
 type SubirImagenProps = {
   carpeta: "avatares" | "publicaciones" | "mensajes";
@@ -19,6 +20,7 @@ export function SubirImagen({
   alSubir,
 }: SubirImagenProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const { mostrarToast } = useToast();
   const [subiendo, setSubiendo] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -49,8 +51,12 @@ export function SubirImagen({
       }
 
       alSubir(datos.url);
+      mostrarToast("Imagen subida", "exito");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error al subir la foto.");
+      const msg =
+        err instanceof Error ? err.message : "Error al subir la foto.";
+      setError(msg);
+      mostrarToast(msg, "error");
     } finally {
       setSubiendo(false);
     }

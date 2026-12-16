@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { SubirImagen } from "@/components/ui/subir-imagen";
+import { useToast } from "@/components/ui/toast";
 
 function esUrlHttpValida(valor: string): boolean {
   try {
@@ -16,6 +17,7 @@ function esUrlHttpValida(valor: string): boolean {
 
 export function FormularioPublicacion() {
   const router = useRouter();
+  const { mostrarToast } = useToast();
   const [contenido, setContenido] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -52,16 +54,22 @@ export function FormularioPublicacion() {
       const datos = await respuesta.json();
 
       if (!respuesta.ok) {
-        setMensaje(datos.error || "No se ha podido publicar.");
+        const msg = datos.error || "No se ha podido publicar.";
+        setMensaje(msg);
+        mostrarToast(msg, "error");
         return;
       }
 
       setContenido("");
       setImageUrl("");
       setMensaje("¡Tu publicación se ha creado correctamente!");
+      mostrarToast("Publicación creada", "exito");
       router.refresh();
     } catch {
-      setMensaje("No se ha podido conectar con el servidor. Inténtalo de nuevo.");
+      const msg =
+        "No se ha podido conectar con el servidor. Inténtalo de nuevo.";
+      setMensaje(msg);
+      mostrarToast(msg, "error");
     } finally {
       setEnviando(false);
     }

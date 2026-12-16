@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { SubirImagen } from "@/components/ui/subir-imagen";
+import { useToast } from "@/components/ui/toast";
 
 type UsuarioInicial = {
   displayName: string;
@@ -17,6 +18,7 @@ type UsuarioInicial = {
 
 export function FormularioEditarPerfil({ usuario }: { usuario: UsuarioInicial }) {
   const router = useRouter();
+  const { mostrarToast } = useToast();
 
   const [displayName, setDisplayName] = useState(usuario.displayName);
   const [bio, setBio] = useState(usuario.bio ?? "");
@@ -53,13 +55,15 @@ export function FormularioEditarPerfil({ usuario }: { usuario: UsuarioInicial })
       }
 
       setMensajeExito(true);
+      mostrarToast("Perfil actualizado", "exito");
       router.refresh();
     } catch (err: unknown) {
-      if (err instanceof Error) {
-        setError(err.message);
-      } else {
-        setError("Error inesperado al guardar los cambios.");
-      }
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Error inesperado al guardar los cambios.";
+      setError(msg);
+      mostrarToast(msg, "error");
     } finally {
       setCargando(false);
     }

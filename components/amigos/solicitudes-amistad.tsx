@@ -7,6 +7,7 @@ import type {
   SolicitudRecibida,
   SolicitudEnviada,
 } from "@/features/amigos/consultar-datos-amigos";
+import { useToast } from "@/components/ui/toast";
 
 type SolicitudesAmistadProps = {
   solicitudesRecibidas: SolicitudRecibida[];
@@ -18,6 +19,7 @@ export function SolicitudesAmistad({
   solicitudesEnviadas,
 }: SolicitudesAmistadProps) {
   const router = useRouter();
+  const { mostrarToast } = useToast();
   const [procesandoId, setProcesandoId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,15 +35,22 @@ export function SolicitudesAmistad({
 
       if (!res.ok) {
         const mensaje =
-          typeof datos === "object" && datos !== null && "error" in datos && typeof datos.error === "string"
+          typeof datos === "object" &&
+          datos !== null &&
+          "error" in datos &&
+          typeof datos.error === "string"
             ? datos.error
             : "No se ha podido aceptar la solicitud.";
         throw new Error(mensaje);
       }
 
+      mostrarToast("Solicitud aceptada", "exito");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error al aceptar la solicitud.");
+      const msg =
+        err instanceof Error ? err.message : "Error al aceptar la solicitud.";
+      setError(msg);
+      mostrarToast(msg, "error");
     } finally {
       setProcesandoId(null);
     }
@@ -59,15 +68,22 @@ export function SolicitudesAmistad({
 
       if (!res.ok) {
         const mensaje =
-          typeof datos === "object" && datos !== null && "error" in datos && typeof datos.error === "string"
+          typeof datos === "object" &&
+          datos !== null &&
+          "error" in datos &&
+          typeof datos.error === "string"
             ? datos.error
             : "No se ha podido rechazar la solicitud.";
         throw new Error(mensaje);
       }
 
+      mostrarToast("Solicitud rechazada", "info");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error al rechazar la solicitud.");
+      const msg =
+        err instanceof Error ? err.message : "Error al rechazar la solicitud.";
+      setError(msg);
+      mostrarToast(msg, "error");
     } finally {
       setProcesandoId(null);
     }
@@ -85,15 +101,22 @@ export function SolicitudesAmistad({
 
       if (!res.ok) {
         const mensaje =
-          typeof datos === "object" && datos !== null && "error" in datos && typeof datos.error === "string"
+          typeof datos === "object" &&
+          datos !== null &&
+          "error" in datos &&
+          typeof datos.error === "string"
             ? datos.error
             : "No se ha podido cancelar la solicitud.";
         throw new Error(mensaje);
       }
 
+      mostrarToast("Solicitud cancelada", "info");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error al cancelar la solicitud.");
+      const msg =
+        err instanceof Error ? err.message : "Error al cancelar la solicitud.";
+      setError(msg);
+      mostrarToast(msg, "error");
     } finally {
       setProcesandoId(null);
     }

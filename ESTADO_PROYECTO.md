@@ -211,3 +211,26 @@ No marcar una funcionalidad como terminada sin comprobarla.
 
 - **Estado actual:**
   - Todas las mejoras planificadas del Bloque 6 completadas y verificadas. Listo para `git push` y despliegue automático en Vercel.
+
+  ## Registro de trabajo - 16/12/2026 (Bloque 7 completo)
+
+- **Tareas realizadas:**
+  1. Añadido polling ligero con control de visibilidad (`document.visibilityState === "visible"` y `visibilitychange`) en `ContadorNoLeidos`, `ContadorNotificaciones` (cada 25 s) y `BandejaMensajes` (cada 10 s con cancelación segura).
+  2. Creado visor ampliado (lightbox) reutilizable `VisorImagen` (`components/ui/visor-imagen.tsx`) integrado en imágenes de publicaciones (`CuerpoPublicacion`) y de mensajes (`BandejaMensajes`), con enlace original y cierre con botón, fondo o `Escape`.
+  3. Ampliado `TextoConMenciones` para convertir también hashtags `#etiqueta` en enlaces al buscador global (`/inicio?filtro=todos&q=...`), evitando falsos positivos en correos y URLs.
+  4. Completada la integración de avisos flotantes (*toasts*) en edición de perfil, creación de publicaciones, subida de imágenes, bloqueos/desbloqueos y solicitudes de amistad.
+
+- **Archivos principales creados/modificados:**
+  - `components/mensajes/contador-no-leidos.tsx`, `components/notificaciones/contador-notificaciones.tsx`, `components/mensajes/bandeja-mensajes.tsx`, `tests/unit/contadores-polling.test.tsx`
+  - `components/ui/visor-imagen.tsx`, `components/publicaciones/cuerpo-publicacion.tsx`, `tests/unit/visor-imagen.test.tsx`
+  - `components/ui/texto-con-menciones.tsx`, `tests/unit/texto-enriquecido.test.tsx`
+  - `components/perfil/formulario-editar-perfil.tsx`, `components/publicaciones/formulario-publicacion.tsx`, `components/ui/subir-imagen.tsx`, `components/perfil/boton-bloquear.tsx`, `components/perfil/lista-bloqueados.tsx`, `components/amigos/solicitudes-amistad.tsx`
+
+- **Pruebas ejecutadas y resultados:**
+  - `pnpm check`: `eslint .`, `tsc --noEmit`, `vitest run` (28 suites / 129 tests) y `next build` (30 rutas) todos en verde.
+  - `pnpm test:e2e`: 2 suites E2E completas en Chromium pasando al 100%.
+
+- **Siguientes mejoras opcionales:**
+  - Pestañas **Publicaciones / Fotos** en `/perfil/[username]`.
+  - Exportar mis datos en JSON desde `/configuracion`.
+  - Recuperación de contraseña por correo (p. ej. Resend) si se desea.

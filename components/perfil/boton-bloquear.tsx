@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ModalConfirmacion } from "@/components/ui/modal-confirmacion";
+import { useToast } from "@/components/ui/toast";
 
 export function BotonBloquear({
   usuarioDestinoId,
@@ -14,6 +15,7 @@ export function BotonBloquear({
   bloqueadoInicial?: boolean;
 }) {
   const router = useRouter();
+  const { mostrarToast } = useToast();
   const [confirmar, setConfirmar] = useState(false);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,9 +37,12 @@ export function BotonBloquear({
       }
 
       setConfirmar(false);
+      mostrarToast(`${nombreUsuario} bloqueado`, "info");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error al bloquear.");
+      const msg = err instanceof Error ? err.message : "Error al bloquear.";
+      setError(msg);
+      mostrarToast(msg, "error");
       setConfirmar(false);
     } finally {
       setCargando(false);
@@ -60,9 +65,13 @@ export function BotonBloquear({
         throw new Error(data.error ?? "No se pudo desbloquear al usuario.");
       }
 
+      mostrarToast(`${nombreUsuario} desbloqueado`, "info");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error al desbloquear.");
+      const msg =
+        err instanceof Error ? err.message : "Error al desbloquear.";
+      setError(msg);
+      mostrarToast(msg, "error");
     } finally {
       setCargando(false);
     }
