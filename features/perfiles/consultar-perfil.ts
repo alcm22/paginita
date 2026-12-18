@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { existeBloqueoEntre } from "@/features/bloqueos/consultar-bloqueos";
+import { selectPublicacion } from "@/features/publicaciones/consultar-publicaciones";
 
 export type EstadoAmistad =
   | "PROPIO"
@@ -142,72 +143,7 @@ export async function consultarPerfil(
     where: { authorId: usuario.id },
     orderBy: { createdAt: "desc" },
     take: 30,
-    select: {
-      id: true,
-      content: true,
-      imageUrl: true,
-      createdAt: true,
-      updatedAt: true,
-      author: {
-        select: {
-          id: true,
-          displayName: true,
-          username: true,
-          avatarUrl: true,
-        },
-      },
-      _count: {
-        select: {
-          likes: true,
-        },
-      },
-      likes: {
-        where: usuarioActualId
-          ? { userId: usuarioActualId }
-          : { userId: "__sin_usuario__" },
-        select: { id: true },
-        take: 1,
-      },
-      savedBy: {
-        where: usuarioActualId
-          ? { userId: usuarioActualId }
-          : { userId: "__sin_usuario__" },
-        select: { id: true },
-        take: 1,
-      },
-      comments: {
-        orderBy: { createdAt: "asc" },
-        select: {
-          id: true,
-          content: true,
-          createdAt: true,
-          author: {
-            select: {
-              id: true,
-              displayName: true,
-              username: true,
-              avatarUrl: true,
-            },
-          },
-          replies: {
-            orderBy: { createdAt: "asc" },
-            select: {
-              id: true,
-              content: true,
-              createdAt: true,
-              author: {
-                select: {
-                  id: true,
-                  displayName: true,
-                  username: true,
-                  avatarUrl: true,
-                },
-              },
-            },
-          },
-        },
-      },
-    },
+    select: selectPublicacion(usuarioActualId),
   });
 
   return {

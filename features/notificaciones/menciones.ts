@@ -22,16 +22,23 @@ export function extraerMenciones(texto: string): string[] {
 
 export async function notificarMenciones({
   texto,
+  textoAnterior,
   actorId,
   publicacionId,
   excluirIds = [],
 }: {
   texto: string;
+  textoAnterior?: string;
   actorId: string;
   publicacionId: string;
   excluirIds?: string[];
 }) {
-  const usernames = extraerMenciones(texto);
+  const mencionesPrevias = new Set(
+    textoAnterior ? extraerMenciones(textoAnterior) : [],
+  );
+  const usernames = extraerMenciones(texto).filter(
+    (username) => !mencionesPrevias.has(username),
+  );
   if (usernames.length === 0 || !prisma.user?.findMany) {
     return;
   }

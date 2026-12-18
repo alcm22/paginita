@@ -3,9 +3,10 @@ import { getServerSession } from "next-auth";
 
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { existeBloqueoEntre } from "@/features/bloqueos/consultar-bloqueos";
 
 export async function POST(
-  request: Request,
+  _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const session = await getServerSession(authOptions);
@@ -39,19 +40,44 @@ export async function POST(
     );
   }
 
-  const [userAId, userBId] = [friendRequest.senderId, friendRequest.receiverId].sort();
+  const bloqueo = await existeBloqueoEntre(
+    friendRequest.senderId,
+    friendRequest.receiverId,
+  );
+  if (bloqueo.bloqueadoPorMi || bloqueo.meHaBloqueado) {
+    return NextResponse.json(
+      { error: "No puedes aceptar la solicitud debido a un bloqueo." },
+      { status: 403 },
+    );
+  }
 
-  const friendship = await prisma.friendship.create({
-    data: {
-      userAId,
-      userBId,
-    },
-  });
+  const [userAId, userBId] = [
+    friendRequest.senderId,
+    friendRequest.receiverId,
+  ].sort();
 
-  await prisma.friendRequest.delete({
-    where: {
-      id: friendRequest.id,
-    },
+  const friendship = await prisma.$transaction(async (tx) => {
+    const creada = await tx.friendship.upsert({
+      where: {
+        userAId_userBId: {
+          userAId,
+          userBId,
+        },
+      },
+      update: {},
+      create: {
+        userAId,
+        userBId,
+      },
+    });
+
+    await tx.friendRequest.delete({
+      where: {
+        id: friendRequest.id,
+      },
+    });
+
+    return creada;
   });
 
   return NextResponse.json(

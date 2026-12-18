@@ -7,7 +7,7 @@ import {
 
 export type FiltroFeed = "amigos" | "todos";
 
-function selectPublicacion(usuarioId?: string) {
+export function selectPublicacion(usuarioId?: string) {
   return {
     id: true,
     content: true,
@@ -80,48 +80,6 @@ function selectPublicacion(usuarioId?: string) {
   };
 }
 
-export async function consultarPublicaciones(
-  usuarioId?: string,
-  filtro: FiltroFeed = "todos",
-) {
-  let whereClause = undefined;
-
-  if (filtro === "amigos") {
-    if (!usuarioId) {
-      return [];
-    }
-
-    const amistades = await prisma.friendship.findMany({
-      where: {
-        OR: [{ userAId: usuarioId }, { userBId: usuarioId }],
-      },
-      select: {
-        userAId: true,
-        userBId: true,
-      },
-    });
-
-    const amigosIds = amistades.map((amistad) =>
-      amistad.userAId === usuarioId ? amistad.userBId : amistad.userAId,
-    );
-
-    whereClause = {
-      authorId: {
-        in: [usuarioId, ...amigosIds],
-      },
-    };
-  }
-
-  return prisma.post.findMany({
-    where: whereClause,
-    orderBy: {
-      createdAt: "desc",
-    },
-    take: 50,
-    select: selectPublicacion(usuarioId),
-  });
-}
-
 export async function consultarPublicacionPorId(
   publicacionId: string,
   usuarioId?: string,
@@ -144,8 +102,15 @@ export async function consultarPublicacionPorId(
 }
 
 export async function consultarPublicacionesGuardadas(usuarioId: string) {
+  const bloqueadosIds = await obtenerIdsBloqueados(usuarioId);
+
   const guardados = await prisma.savedPost.findMany({
-    where: { userId: usuarioId },
+    where: {
+      userId: usuarioId,
+      ...(bloqueadosIds.length > 0
+        ? { post: { authorId: { notIn: bloqueadosIds } } }
+        : {}),
+    },
     orderBy: { createdAt: "desc" },
     take: 50,
     select: {

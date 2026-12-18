@@ -28,10 +28,10 @@ export default async function NotificacionesPage() {
         return "ha respondido a tu comentario.";
       case "FRIEND_REQUEST":
         return "te ha enviado una solicitud de amistad.";
-      default:
-        return "ha interactuado contigo.";
       case "MENTION":
         return "te ha mencionado en una publicación.";
+      default:
+        return "ha interactuado contigo.";
     }
   }
 

@@ -1,36 +1,10 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { z } from "zod";
 
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { profileSchema } from "@/features/auth/validation";
 import { borrarImagenBlob } from "@/features/imagenes/borrar-blob";
-
-const esquemaPerfil = z.object({
-  displayName: z
-    .string()
-    .trim()
-    .min(1, "El nombre para mostrar no puede estar vacío.")
-    .max(50, "El nombre no puede superar los 50 caracteres."),
-  bio: z
-    .string()
-    .trim()
-    .max(280, "La biografía no puede superar los 280 caracteres.")
-    .optional()
-    .nullable(),
-  avatarUrl: z
-    .string()
-    .trim()
-    .url("El avatar debe ser una URL válida (ej. https://...).")
-    .optional()
-    .nullable()
-    .or(z.literal("")),
-  allowMessagesFrom: z
-    .enum(["EVERYONE", "FRIENDS"], {
-      message: "La preferencia de mensajes debe ser EVERYONE o FRIENDS.",
-    })
-    .optional(),
-});
 
 export async function PATCH(request: Request) {
   const session = await getServerSession(authOptions);
@@ -52,7 +26,7 @@ export async function PATCH(request: Request) {
     );
   }
 
-  const validacion = esquemaPerfil.safeParse(body);
+  const validacion = profileSchema.safeParse(body);
   if (!validacion.success) {
     return NextResponse.json(
       { error: validacion.error.issues[0]?.message ?? "Datos de perfil no válidos." },

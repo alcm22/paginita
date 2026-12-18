@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { crearNotificacion } from "@/features/notificaciones/crear-notificacion";
+import { existeBloqueoEntre } from "@/features/bloqueos/consultar-bloqueos";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -35,6 +36,16 @@ export async function POST(
         { error: "La publicación no existe." },
         { status: 404 },
       );
+    }
+
+    if (post.authorId !== session.user.id) {
+      const bloqueo = await existeBloqueoEntre(session.user.id, post.authorId);
+      if (bloqueo.bloqueadoPorMi || bloqueo.meHaBloqueado) {
+        return NextResponse.json(
+          { error: "No puedes interactuar con esta publicación." },
+          { status: 403 },
+        );
+      }
     }
 
     const existingLike = await prisma.postLike.findUnique({

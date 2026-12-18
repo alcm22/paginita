@@ -67,4 +67,23 @@ describe("Menciones @usuario", () => {
       },
     });
   });
+
+  it("omite menciones que ya estaban presentes en textoAnterior al editar", async () => {
+    userFindManyMock.mockResolvedValue([{ id: "user-3" }]);
+    userBlockFindManyMock.mockResolvedValue([]);
+    notificationCreateMock.mockResolvedValue({ id: "notif-2" });
+
+    await notificarMenciones({
+      texto: "Hola @uno y @tres",
+      textoAnterior: "Hola @uno",
+      actorId: "user-1",
+      publicacionId: "post-1",
+    });
+
+    expect(userFindManyMock).toHaveBeenCalledWith({
+      where: { username: { in: ["tres"] } },
+      select: { id: true },
+    });
+    expect(notificationCreateMock).toHaveBeenCalledTimes(1);
+  });
 });

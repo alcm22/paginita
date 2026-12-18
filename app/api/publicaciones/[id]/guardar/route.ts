@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { existeBloqueoEntre } from "@/features/bloqueos/consultar-bloqueos";
 
 type ContextoRuta = {
   params: Promise<{ id: string }>;
@@ -24,7 +25,7 @@ export async function POST(_request: Request, context: ContextoRuta) {
   try {
     const publicacion = await prisma.post.findUnique({
       where: { id: postId },
-      select: { id: true },
+      select: { id: true, authorId: true },
     });
 
     if (!publicacion) {
@@ -32,6 +33,16 @@ export async function POST(_request: Request, context: ContextoRuta) {
         { error: "La publicación no existe." },
         { status: 404 },
       );
+    }
+
+    if (publicacion.authorId && publicacion.authorId !== userId) {
+      const bloqueo = await existeBloqueoEntre(userId, publicacion.authorId);
+      if (bloqueo.bloqueadoPorMi || bloqueo.meHaBloqueado) {
+        return NextResponse.json(
+          { error: "No puedes guardar esta publicación." },
+          { status: 403 },
+        );
+      }
     }
 
     const yaGuardado = await prisma.savedPost.findUnique({

@@ -6,6 +6,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { crearNotificacion } from "@/features/notificaciones/crear-notificacion";
 import { notificarMenciones } from "@/features/notificaciones/menciones";
+import { existeBloqueoEntre } from "@/features/bloqueos/consultar-bloqueos";
 
 const esquemaRespuesta = z.object({
   content: z.string().trim().min(1).max(2000),
@@ -64,6 +65,11 @@ export async function POST(
         id: true,
         postId: true,
         authorId: true,
+        post: {
+          select: {
+            authorId: true,
+          },
+        },
       },
     });
 
@@ -72,6 +78,24 @@ export async function POST(
         { error: "El comentario no existe en esta publicación." },
         { status: 404 },
       );
+    }
+
+    const autoresRelacionados = Array.from(
+      new Set(
+        [comentario.authorId, comentario.post?.authorId].filter(
+          (id): id is string => Boolean(id) && id !== usuarioId,
+        ),
+      ),
+    );
+
+    for (const otroUsuarioId of autoresRelacionados) {
+      const bloqueo = await existeBloqueoEntre(usuarioId, otroUsuarioId);
+      if (bloqueo.bloqueadoPorMi || bloqueo.meHaBloqueado) {
+        return NextResponse.json(
+          { error: "No puedes responder en esta publicación." },
+          { status: 403 },
+        );
+      }
     }
 
     const respuestaCreada = await prisma.commentReply.create({

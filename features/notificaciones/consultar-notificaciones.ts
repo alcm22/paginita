@@ -1,12 +1,18 @@
 import { prisma } from "@/lib/db";
+import { obtenerIdsBloqueados } from "@/features/bloqueos/consultar-bloqueos";
 
 export async function contarNotificacionesNoLeidas(
   usuarioId: string,
 ): Promise<number> {
+  const bloqueadosIds = await obtenerIdsBloqueados(usuarioId);
+
   return prisma.notification.count({
     where: {
       userId: usuarioId,
       read: false,
+      ...(bloqueadosIds.length > 0
+        ? { actorId: { notIn: bloqueadosIds } }
+        : {}),
     },
   });
 }
@@ -16,9 +22,14 @@ export async function consultarNotificaciones(usuarioId?: string) {
     return [];
   }
 
+  const bloqueadosIds = await obtenerIdsBloqueados(usuarioId);
+
   return prisma.notification.findMany({
     where: {
       userId: usuarioId,
+      ...(bloqueadosIds.length > 0
+        ? { actorId: { notIn: bloqueadosIds } }
+        : {}),
     },
     orderBy: {
       createdAt: "desc",
