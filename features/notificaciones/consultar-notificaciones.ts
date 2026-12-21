@@ -17,14 +17,18 @@ export async function contarNotificacionesNoLeidas(
   });
 }
 
-export async function consultarNotificaciones(usuarioId?: string) {
+export async function consultarNotificaciones(
+  usuarioId?: string,
+  limite = 20,
+) {
   if (!usuarioId) {
-    return [];
+    return { notificaciones: [], hayMas: false };
   }
 
+  const limiteNormalizado = Math.min(Math.max(limite, 1), 200);
   const bloqueadosIds = await obtenerIdsBloqueados(usuarioId);
 
-  return prisma.notification.findMany({
+  const resultados = await prisma.notification.findMany({
     where: {
       userId: usuarioId,
       ...(bloqueadosIds.length > 0
@@ -34,7 +38,7 @@ export async function consultarNotificaciones(usuarioId?: string) {
     orderBy: {
       createdAt: "desc",
     },
-    take: 30,
+    take: limiteNormalizado + 1,
     include: {
       actor: {
         select: {
@@ -53,4 +57,9 @@ export async function consultarNotificaciones(usuarioId?: string) {
       },
     },
   });
+
+  return {
+    notificaciones: resultados.slice(0, limiteNormalizado),
+    hayMas: resultados.length > limiteNormalizado,
+  };
 }

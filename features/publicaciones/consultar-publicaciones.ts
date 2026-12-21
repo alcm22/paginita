@@ -101,7 +101,11 @@ export async function consultarPublicacionPorId(
   return post;
 }
 
-export async function consultarPublicacionesGuardadas(usuarioId: string) {
+export async function consultarPublicacionesGuardadas(
+  usuarioId: string,
+  limite = 20,
+) {
+  const limiteNormalizado = Math.min(Math.max(limite, 1), 200);
   const bloqueadosIds = await obtenerIdsBloqueados(usuarioId);
 
   const guardados = await prisma.savedPost.findMany({
@@ -112,7 +116,7 @@ export async function consultarPublicacionesGuardadas(usuarioId: string) {
         : {}),
     },
     orderBy: { createdAt: "desc" },
-    take: 50,
+    take: limiteNormalizado + 1,
     select: {
       post: {
         select: selectPublicacion(usuarioId),
@@ -120,7 +124,12 @@ export async function consultarPublicacionesGuardadas(usuarioId: string) {
     },
   });
 
-  return guardados.map((item) => item.post);
+  return {
+    publicaciones: guardados
+      .slice(0, limiteNormalizado)
+      .map((item) => item.post),
+    hayMas: guardados.length > limiteNormalizado,
+  };
 }
 
 async function construirCondicionesFeed(

@@ -75,8 +75,9 @@ test("flujo principal de registro, acceso, muro, secciones y cierre de sesión",
   await tarjeta.getByRole("button", { name: /Me gusta/ }).click();
   await expect(tarjeta.getByRole("button", { name: /Te gusta/ })).toBeVisible();
 
+  await tarjeta.getByRole("button", { name: /Comentarios \(0\)/ }).click();
   await tarjeta.getByPlaceholder("¿Qué te gustaría comentar?").fill(textoComentario);
-  await tarjeta.getByRole("button", { name: "Comentar" }).click();
+  await tarjeta.getByRole("button", { name: "Comentar", exact: true }).click();
   await expect(tarjeta.getByText(textoComentario)).toBeVisible({ timeout: 15_000 });
 
   await tarjeta.getByRole("button", { name: /Guardar/ }).click();

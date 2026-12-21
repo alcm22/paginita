@@ -785,13 +785,29 @@ a { color: inherit; text-decoration: none; }
   gap: 14px;
 }
 
-.lista-comentarios > h3 {
-  margin: 0;
+.btn-toggle-comentarios {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-raised);
   color: var(--muted);
   font-size: 12.5px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.btn-toggle-comentarios:hover {
+  background: var(--surface-hover);
+  border-color: var(--accent);
+  color: var(--text);
 }
 
 .comentarios-vacios {

@@ -34,6 +34,7 @@ export default async function PublicacionDetallePage({ params }: PageProps) {
       <TarjetaPublicacion
         publicacion={publicacion}
         usuarioActualId={session.user.id}
+        comentariosAbiertosInicialmente
       />
     </section>
   );

@@ -52,11 +52,11 @@ Comandos en `package.json`:
   - `/perfil/[username]` — cabecera, estado de amistad, bloqueo, enlace a `/mensajes?con=...` y pestañas `Publicaciones` / `Fotos` (`GaleriaPerfil`).
   - `/amigos` — buscador de usuarios, solicitudes recibidas/enviadas y lista de amistades.
   - `/fotos` — galería filtrable (`todas`, `amigos`, `mias`) con visor ampliado.
-  - `/guardados` — publicaciones marcadas con `SavedPost`.
+  - `/guardados` — publicaciones marcadas con `SavedPost` (paginación incremental por `limite`).
   - `/mensajes` — bandeja 1 a 1 (`BandejaMensajes`), soporta `?con=username`, adjunto de imagen, estado `Enviado`/`Leído` y borrado de mensajes propios.
-  - `/notificaciones` — listado de notificaciones y botón para marcar como leídas.
+  - `/notificaciones` — listado de notificaciones (paginación incremental por `limite`), marcado individual al pulsar (`TarjetaNotificacion`) y botón para marcar todas como leídas.
   - `/configuracion` — edición de perfil/avatar/privacidad de mensajes, cambio de contraseña, lista de bloqueados, exportación de datos en JSON y eliminación de cuenta.
-  - `/publicaciones/[id]` — vista individual de una publicación.
+  - `/publicaciones/[id]` — vista individual de una publicación (con comentarios desplegados por defecto).
 
 ### API Routes (`app/api/`)
 
@@ -64,7 +64,7 @@ Comandos en `package.json`:
 - **Publicaciones:** `publicaciones` (`POST`), `publicaciones/nuevas` (`GET`), `publicaciones/[id]` (`PATCH`, `DELETE`), `publicaciones/[id]/me-gusta` (`POST`), `publicaciones/[id]/guardar` (`POST`), `publicaciones/[id]/comentarios` (`POST`), `publicaciones/[id]/comentarios/[comentarioId]` (`PATCH`, `DELETE`), `publicaciones/[id]/comentarios/[comentarioId]/respuestas` (`POST`), `publicaciones/[id]/comentarios/[comentarioId]/respuestas/[respuestaId]` (`PATCH`, `DELETE`).
 - **Amigos:** `amigos/lista` (`GET`), `amigos/[id]` (`DELETE`), `amigos/estado/[id]` (`GET`), `amigos/solicitudes` (`GET`, `POST`), `amigos/solicitudes/enviadas` (`GET`), `amigos/solicitudes/[id]/aceptar` (`POST`), `amigos/solicitudes/[id]/rechazar` (`POST`), `amigos/solicitudes/[id]/cancelar` (`DELETE`).
 - **Mensajes:** `mensajes` (`GET`, `POST`), `mensajes/no-leidos` (`GET`), `mensajes/[conversacionId]` (`GET`, además marca leídos los mensajes del otro usuario), `mensajes/mensaje/[mensajeId]` (`DELETE`).
-- **Notificaciones:** `notificaciones/no-leidas` (`GET`), `notificaciones/marcar-leidas` (`POST`).
+- **Notificaciones:** `notificaciones/no-leidas` (`GET`), `notificaciones/marcar-leidas` (`POST`), `notificaciones/[id]/leer` (`POST`).
 - **Usuarios y archivos:** `usuarios/buscar` (`GET`), `usuarios/perfil` (`PATCH`), `usuarios/contrasena` (`PATCH`), `usuarios/bloquear` (`POST`, `DELETE`), `usuarios/exportar` (`GET`), `usuarios/cuenta` (`DELETE`), `subir` (`POST` a Vercel Blob, máximo 4 MB en `avatares`, `publicaciones` o `mensajes`).
 
 ### Lógica de dominio (`features/` y `lib/`)
@@ -72,13 +72,13 @@ Comandos en `package.json`:
 - `lib/db.ts` — singleton de `PrismaClient` con `PrismaPg`.
 - `lib/auth.ts` — `authOptions` de NextAuth.
 - `lib/utils.ts` — helper `classNames`.
-- `features/publicaciones/` — `consultar-publicaciones.ts` (`selectPublicacion`, `consultarFeedPaginado`, `consultarPublicacionPorId`, `consultarPublicacionesGuardadas`, `contarPublicacionesNuevas`) y `validation.ts`.
+- `features/publicaciones/` — `consultar-publicaciones.ts` (`selectPublicacion`, `consultarFeedPaginado`, `consultarPublicacionPorId`, `consultarPublicacionesGuardadas` paginada, `contarPublicacionesNuevas`) y `validation.ts`.
 - `features/perfiles/` — `consultar-perfil.ts` (`consultarPerfil` con relación de amistad, bloqueos, posts y fotos).
 - `features/amigos/` — `consultar-datos-amigos.ts`.
 - `features/bloqueos/` — `consultar-bloqueos.ts` (`obtenerIdsBloqueados`, `existeBloqueoEntre`, `consultarUsuariosBloqueados`).
 - `features/fotos/` — `consultar-fotos.ts`.
 - `features/mensajes/` — `consultar-mensajes.ts`, `permisos-mensajes.ts` (`puedeEnviarMensaje`, `ordenarParticipantes`).
-- `features/notificaciones/` — `consultar-notificaciones.ts`, `crear-notificacion.ts`, `menciones.ts` (`extraerMenciones`, `notificarMenciones`).
+- `features/notificaciones/` — `consultar-notificaciones.ts` (paginada), `crear-notificacion.ts`, `menciones.ts` (`extraerMenciones`, `notificarMenciones`).
 - `features/imagenes/` — `comprimir-imagen.ts` (WebP en cliente), `borrar-blob.ts` (limpieza en Vercel Blob).
 - `features/auth/validation.ts` y `features/fechas/formatear-tiempo.ts`.
 
@@ -87,7 +87,7 @@ Comandos en `package.json`:
 - `layout/`: `AppShell`, `Sidebar`, `MobileNav`, `NavLinks`, `BotonCerrarSesion`.
 - `publicaciones/`: `TarjetaPublicacion`, `FormularioPublicacion`, `CuerpoPublicacion`, `AvisoNuevasPublicaciones`, `BotonMeGusta`, `BotonGuardar`, `BotonCompartir`, `ListaComentarios`, `FormularioComentario`, `FormularioRespuesta`.
 - `perfil/`: `BotonAccionPerfil`, `BotonBloquear`, `GaleriaPerfil`, `FormularioEditarPerfil`, `FormularioCambiarContrasena`, `ListaBloqueados`, `ExportarDatos`, `EliminarCuenta`.
-- `amigos/`, `fotos/`, `mensajes/`, `notificaciones/`: vistas interactivas de cada módulo más `ContadorNoLeidos` y `ContadorNotificaciones`.
+- `amigos/`, `fotos/`, `mensajes/`, `notificaciones/`: vistas interactivas de cada módulo más `ContadorNoLeidos`, `ContadorNotificaciones` y `TarjetaNotificacion`.
 - `ui/`: `ToastProvider`/`useToast`, `VisorImagen`, `TextoConMenciones` (`@menciones` y `#hashtags`), `SubirImagen`, `MenuOpciones`, `ModalConfirmacion`, `Logo`.
 
 ---
@@ -107,25 +107,28 @@ Comandos en `package.json`:
 
 - Registro, inicio/cierre de sesión y privacidad de mensajes (`EVERYONE` / `FRIENDS`).
 - Feed en `/inicio` (Amigos/Todos, búsqueda, paginación, aviso de publicaciones nuevas).
-- Publicaciones con texto e imagen, edición/borrado, me gusta, guardados (`/guardados`), compartir enlace, comentarios y respuestas plegables con edición/borrado.
+- Publicaciones con texto e imagen, edición/borrado, me gusta, guardados (`/guardados` con paginación incremental), compartir enlace, comentarios y respuestas plegables con contador visible y edición/borrado.
 - Menciones `@usuario` (con notificación `MENTION`) y `#hashtags` enlazados al buscador.
 - Sistema de amistades completo y bloqueo bilateral de usuarios.
 - Perfiles `/perfil/[username]` con estadísticas y pestañas `Publicaciones` / `Fotos`.
 - Galería global `/fotos` y visor ampliado (`VisorImagen`) reutilizable.
 - Mensajería privada 1 a 1 con imágenes, estado `Enviado`/`Leído` y borrado de mensajes propios.
-- Notificaciones con contador en navegación y marcado como leídas.
+- Notificaciones con contador en navegación, paginación incremental, marcado individual al pulsar y marcado masivo.
 - Configuración: edición de perfil/avatar, cambio de contraseña, desbloqueo, exportación de datos en JSON (`/api/usuarios/exportar`) y eliminación definitiva de cuenta (`/api/usuarios/cuenta`).
 - Avisos flotantes (`ToastProvider`) y base PWA (`icon.svg` y `manifest.ts`).
 
 ### Mejoras técnicas detectadas (pendientes de decidir)
 
-- Sin pendientes técnicos críticos abiertos tras el Bloque 8 (las mejoras anteriores quedaron resueltas y verificadas).
+- Sin pendientes técnicos críticos abiertos tras el Bloque 9.
 
-### Funcionalidades abiertas para próximos bloques
+### Próximo bloque planificado (Bloque 10)
 
-- Recuperación de contraseña por correo (p. ej. Resend).
-- Paginación incremental en `/guardados` y `/notificaciones`.
-- Marcado individual de notificaciones al pulsarlas y contador visible de comentarios/respuestas antes de desplegar.
+- **Recuperación de contraseña por correo (Resend):**
+  1. Modelo y migración en Prisma para tokens de restablecimiento con hash, caducidad y un solo uso.
+  2. Configuración de envío de correo con Resend (variables en `.env.example` / `.env.local`) y plantilla de correo con enlace seguro.
+  3. Endpoints `/api/auth/olvide-contrasena` (`POST`) y `/api/auth/restablecer-contrasena` (`POST`) con validación Zod y respuestas genéricas para no filtrar existencia de cuentas.
+  4. Páginas en `app/(auth)/` (`/olvide-contrasena` y `/restablecer-contrasena`) + enlace desde `/acceso`.
+  5. Tests unitarios/API en Vitest, verificación con `pnpm check` y cierre documental.
 
 ---
 
@@ -149,3 +152,4 @@ Comandos en `package.json`:
 - **16/12/2026 (Bloques 6–7):** Sistema global de *toasts*, indicador de publicaciones nuevas en `/inicio`, eliminación definitiva de cuenta con limpieza de blobs, polling con visibilidad en contadores y mensajes, `VisorImagen` reutilizable, `#hashtags` en `TextoConMenciones` y segunda suite E2E. *(Última verificación registrada en historial: `pnpm check` con 28 suites / 129 tests en Vitest y 2 suites E2E en Chromium en verde).*
 - **Posterior al Bloque 7 (ya en código):** Pestañas `Publicaciones` / `Fotos` en `/perfil/[username]` (`GaleriaPerfil` + test) y exportación de datos del usuario en JSON desde `/configuracion` (`/api/usuarios/exportar` + `ExportarDatos` + test).
 - **18/12/2026 (Bloque 8 — correcciones, consistencia y documentación):** Eliminación de `PagePlaceholder`, `tests/e2e/.gitkeep` y `consultarPublicaciones`; corrección de `case "MENTION":` en `/notificaciones`; errores controlados en `/registro` (`FormularioRegistro` + `registrarUsuario`); cierre de bloqueos en `/guardados`, `/notificaciones`, me gusta, guardar, comentarios y respuestas; notificaciones de menciones nuevas al editar posts; `$transaction` y control de bloqueos al aceptar solicitudes; unificación de `profileSchema`; extracción de `TarjetaPublicacion` y `selectPublicacion` compartido; actualización de `.env.example` y `README.md`. *(Verificado con `eslint`, `tsc --noEmit`, `vitest run` con 31 suites / 139 tests y `next build`).*
+- **21/12/2026 (Bloque 9 — UX de comentarios, marcado individual y paginación):** Comentarios y respuestas plegables con contador visible antes de desplegar (`ListaComentarios`, abiertos por defecto en `/publicaciones/[id]`); marcado individual de notificaciones al pulsar (`POST /api/notificaciones/[id]/leer` + `TarjetaNotificacion` con actualización en vivo del contador); paginación incremental con `?limite=` en `/guardados` y `/notificaciones`; nuevos tests unitarios y actualización de E2E. *(Verificado con `pnpm check` —35 suites / 150 tests en Vitest— y `pnpm test:e2e` con 2 suites en Chromium en verde).*

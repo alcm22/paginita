@@ -51,11 +51,13 @@ export type PublicacionTarjeta = {
 type TarjetaPublicacionProps = {
   publicacion: PublicacionTarjeta;
   usuarioActualId?: string;
+  comentariosAbiertosInicialmente?: boolean;
 };
 
 export function TarjetaPublicacion({
   publicacion,
   usuarioActualId,
+  comentariosAbiertosInicialmente = false,
 }: TarjetaPublicacionProps) {
   const esAutor = Boolean(usuarioActualId && usuarioActualId === publicacion.author.id);
 
@@ -127,6 +129,7 @@ export function TarjetaPublicacion({
         publicacionId={publicacion.id}
         usuarioActualId={usuarioActualId ?? ""}
         comentarios={publicacion.comments}
+        abiertoPorDefecto={comentariosAbiertosInicialmente}
       />
     </article>
   );

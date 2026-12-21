@@ -1,39 +1,44 @@
 import Link from "next/link";
-import Image from "next/image";
 import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 
 import { authOptions } from "@/lib/auth";
-import { formatearTiempo } from "@/features/fechas/formatear-tiempo";
-import { consultarNotificaciones } from "@/features/notificaciones/consultar-notificaciones";
+import {
+  consultarNotificaciones,
+  contarNotificacionesNoLeidas,
+} from "@/features/notificaciones/consultar-notificaciones";
 import { BotonMarcarLeidas } from "@/components/notificaciones/boton-marcar-leidas";
+import { TarjetaNotificacion } from "@/components/notificaciones/tarjeta-notificacion";
 
-export default async function NotificacionesPage() {
+const LIMITE_INICIAL = 20;
+const LIMITE_MAXIMO = 200;
+
+type NotificacionesPageProps = {
+  searchParams?: Promise<{ limite?: string }>;
+};
+
+export default async function NotificacionesPage({
+  searchParams,
+}: NotificacionesPageProps) {
   const session = await getServerSession(authOptions);
 
   if (!session?.user?.id) {
     redirect("/acceso");
   }
 
-  const notificaciones = await consultarNotificaciones(session.user.id);
-  const tieneNoLeidas = notificaciones.some((n) => !n.read);
+  const resolvedParams = await searchParams;
+  const limiteRaw = Number(resolvedParams?.limite);
+  const limite =
+    Number.isFinite(limiteRaw) && limiteRaw >= LIMITE_INICIAL
+      ? Math.min(Math.floor(limiteRaw), LIMITE_MAXIMO)
+      : LIMITE_INICIAL;
 
-  function textoNotificacion(tipo: string) {
-    switch (tipo) {
-      case "LIKE":
-        return "le ha gustado tu publicación.";
-      case "COMMENT":
-        return "ha comentado en tu publicación.";
-      case "REPLY":
-        return "ha respondido a tu comentario.";
-      case "FRIEND_REQUEST":
-        return "te ha enviado una solicitud de amistad.";
-      case "MENTION":
-        return "te ha mencionado en una publicación.";
-      default:
-        return "ha interactuado contigo.";
-    }
-  }
+  const [{ notificaciones, hayMas }, totalNoLeidas] = await Promise.all([
+    consultarNotificaciones(session.user.id, limite),
+    contarNotificacionesNoLeidas(session.user.id),
+  ]);
+
+  const tieneNoLeidas = totalNoLeidas > 0;
 
   return (
     <section className="max-w-3xl mx-auto">
@@ -52,75 +57,25 @@ export default async function NotificacionesPage() {
           <p>No tienes notificaciones todavía.</p>
         </div>
       ) : (
-        <div className="flex flex-col gap-3">
-          {notificaciones.map((notif) => (
-            <article
-              key={notif.id}
-              className={`flex flex-wrap items-start gap-3 p-4 rounded-xl border transition-colors ${
-                notif.read
-                  ? "bg-[var(--surface)] border-[var(--border)]"
-                  : "bg-[#1a2b21] border-[#4b7d5f]"
-              }`}
-            >
+        <>
+          <div className="flex flex-col gap-3">
+            {notificaciones.map((notif) => (
+              <TarjetaNotificacion key={notif.id} notificacion={notif} />
+            ))}
+          </div>
+
+          {hayMas && limite < LIMITE_MAXIMO && (
+            <div className="flex justify-center mt-6">
               <Link
-                href={`/perfil/${notif.actor.username}`}
-                className="flex-shrink-0 w-10 h-10 rounded-full overflow-hidden border border-[var(--border)] bg-[#314f3d] flex items-center justify-center font-bold text-[#eaffdb] hover:opacity-85 transition-opacity"
+                href={`/notificaciones?limite=${limite + LIMITE_INICIAL}`}
+                scroll={false}
+                className="pg-btn-secundario"
               >
-                {notif.actor.avatarUrl ? (
-                  <Image
-                    src={notif.actor.avatarUrl}
-                    alt={notif.actor.displayName}
-                    width={40}
-                    height={40}
-                    unoptimized
-                    className="object-cover w-full h-full"
-                  />
-                ) : (
-                  notif.actor.displayName.charAt(0).toUpperCase()
-                )}
+                Cargar más notificaciones
               </Link>
-
-              <div className="flex-1 min-w-[180px]">
-                <p className="text-sm text-[var(--text)] m-0">
-                  <Link
-                    href={`/perfil/${notif.actor.username}`}
-                    className="font-semibold hover:underline"
-                  >
-                    {notif.actor.displayName}
-                  </Link>{" "}
-                  {textoNotificacion(notif.type)}
-                </p>
-
-                {notif.post && (
-                  <p className="text-xs text-[var(--muted)] truncate mt-1 italic mb-0">
-                    {notif.post.content
-                      ? `“${notif.post.content}”`
-                      : "Publicación con imagen"}
-                  </p>
-                )}
-
-                <time className="text-xs text-[var(--muted)] mt-1 block">
-                  {formatearTiempo(notif.createdAt)}
-                </time>
-              </div>
-
-              {notif.type === "FRIEND_REQUEST" && (
-                <Link href="/amigos" className="pg-btn text-xs">
-                  Ver solicitud
-                </Link>
-              )}
-
-              {notif.post && (
-                <Link
-                  href={`/publicaciones/${notif.post.id}`}
-                  className="pg-btn-secundario text-xs"
-                >
-                  Ver publicación
-                </Link>
-              )}
-            </article>
-          ))}
-        </div>
+            </div>
+          )}
+        </>
       )}
     </section>
   );

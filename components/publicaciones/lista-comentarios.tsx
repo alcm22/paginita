@@ -38,6 +38,7 @@ type ListaComentariosProps = {
   publicacionId: string;
   usuarioActualId: string;
   comentarios: Comentario[];
+  abiertoPorDefecto?: boolean;
 };
 
 type ConfirmacionPendiente =
@@ -48,18 +49,41 @@ export function ListaComentarios({
   publicacionId,
   usuarioActualId,
   comentarios,
+  abiertoPorDefecto = false,
 }: ListaComentariosProps) {
   const router = useRouter();
-  const [comentarioEnEdicion, setComentarioEnEdicion] = useState<string | null>(null);
+  const [comentariosAbiertos, setComentariosAbiertos] =
+    useState(abiertoPorDefecto);
+  const [respuestasAbiertas, setRespuestasAbiertas] = useState<
+    Record<string, boolean>
+  >({});
+  const [comentarioEnEdicion, setComentarioEnEdicion] = useState<string | null>(
+    null,
+  );
   const [contenidoEditado, setContenidoEditado] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [errorEdicion, setErrorEdicion] = useState("");
   const [errorEliminacion, setErrorEliminacion] = useState("");
-  const [respuestaEnEdicion, setRespuestaEnEdicion] = useState<string | null>(null);
-  const [contenidoRespuestaEditado, setContenidoRespuestaEditado] = useState("");
+  const [respuestaEnEdicion, setRespuestaEnEdicion] = useState<string | null>(
+    null,
+  );
+  const [contenidoRespuestaEditado, setContenidoRespuestaEditado] =
+    useState("");
   const [errorEdicionRespuesta, setErrorEdicionRespuesta] = useState("");
-  const [confirmacion, setConfirmacion] = useState<ConfirmacionPendiente | null>(null);
+  const [confirmacion, setConfirmacion] =
+    useState<ConfirmacionPendiente | null>(null);
   const [respondiendoA, setRespondiendoA] = useState<string | null>(null);
+
+  const totalComentarios = comentarios.length;
+  const totalRespuestas = comentarios.reduce(
+    (total, comentario) => total + comentario.replies.length,
+    0,
+  );
+
+  const etiquetaContador =
+    totalRespuestas > 0
+      ? `Comentarios (${totalComentarios} · ${totalRespuestas} ${totalRespuestas === 1 ? "respuesta" : "respuestas"})`
+      : `Comentarios (${totalComentarios})`;
 
   function actualizarComentarios() {
     router.refresh();
@@ -257,250 +281,298 @@ export function ListaComentarios({
       className="lista-comentarios"
       aria-label="Comentarios de la publicación"
     >
-      <h3>Comentarios ({comentarios.length})</h3>
+      <button
+        type="button"
+        className="btn-toggle-comentarios"
+        aria-expanded={comentariosAbiertos}
+        onClick={() => setComentariosAbiertos((prev) => !prev)}
+      >
+        <span>{etiquetaContador}</span>
+        <span aria-hidden="true">{comentariosAbiertos ? "▾" : "▸"}</span>
+      </button>
 
-      {errorEliminacion && (
-        <p role="alert" className="pg-alerta-error text-xs m-0">
-          {errorEliminacion}
-        </p>
-      )}
+      {comentariosAbiertos && (
+        <>
+          {errorEliminacion && (
+            <p role="alert" className="pg-alerta-error text-xs m-0">
+              {errorEliminacion}
+            </p>
+          )}
 
-      {comentarios.length === 0 ? (
-        <p className="comentarios-vacios">
-          Todavía no hay comentarios. ¡Sé la primera persona en comentar!
-        </p>
-      ) : (
-        <ul>
-          {comentarios.map((comentario) => (
-            <li key={comentario.id} className="comentario">
-              <div className="comentario-cabecera">
-                <strong>{comentario.author.displayName}</strong>
-                <span>@{comentario.author.username}</span>
-                <time dateTime={comentario.createdAt.toISOString()}>
-                  {formatearTiempo(comentario.createdAt)}
-                </time>
+          {comentarios.length === 0 ? (
+            <p className="comentarios-vacios">
+              Todavía no hay comentarios. ¡Sé la primera persona en comentar!
+            </p>
+          ) : (
+            <ul>
+              {comentarios.map((comentario) => {
+                const respuestasDesplegadas = Boolean(
+                  respuestasAbiertas[comentario.id],
+                );
 
-                {comentario.author.id === usuarioActualId && (
-                  <div className="ml-auto">
-                    <MenuOpciones
-                      etiquetaAria="Opciones del comentario"
-                      opciones={[
-                        {
-                          etiqueta: "Editar",
-                          deshabilitado: guardando,
-                          onClick: () => {
-                            setComentarioEnEdicion(comentario.id);
-                            setContenidoEditado(comentario.content);
-                            setErrorEdicion("");
-                          },
-                        },
-                        {
-                          etiqueta: "Eliminar",
-                          peligroso: true,
-                          deshabilitado: guardando,
-                          onClick: () =>
-                            setConfirmacion({
-                              tipo: "comentario",
-                              comentarioId: comentario.id,
-                            }),
-                        },
-                      ]}
-                    />
-                  </div>
-                )}
-              </div>
+                return (
+                  <li key={comentario.id} className="comentario">
+                    <div className="comentario-cabecera">
+                      <strong>{comentario.author.displayName}</strong>
+                      <span>@{comentario.author.username}</span>
+                      <time dateTime={comentario.createdAt.toISOString()}>
+                        {formatearTiempo(comentario.createdAt)}
+                      </time>
 
-              {comentarioEnEdicion === comentario.id ? (
-                <div className="comentario-edicion">
-                  <textarea
-                    value={contenidoEditado}
-                    onChange={(evento) =>
-                      setContenidoEditado(evento.target.value)
-                    }
-                    maxLength={2000}
-                    rows={3}
-                    aria-label="Editar comentario"
-                    disabled={guardando}
-                  />
-
-                  {errorEdicion && <p role="alert">{errorEdicion}</p>}
-
-                  <div className="comentario-edicion-acciones">
-                    <button
-                      type="button"
-                      disabled={guardando}
-                      onClick={() => {
-                        setComentarioEnEdicion(null);
-                        setContenidoEditado("");
-                        setErrorEdicion("");
-                      }}
-                    >
-                      Cancelar
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={guardando || !contenidoEditado.trim()}
-                      onClick={() => guardarComentario(comentario.id)}
-                    >
-                      {guardando ? "Guardando..." : "Guardar"}
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <p><TextoConMenciones texto={comentario.content} /></p>
-              )}
-
-              {comentario.replies.length > 0 && (
-                <ul className="lista-respuestas">
-                  {comentario.replies.map((respuesta) => (
-                    <li
-                      key={respuesta.id}
-                      className="respuesta-comentario"
-                    >
-                      <div className="comentario-cabecera">
-                        <strong>{respuesta.author.displayName}</strong>
-                        <span>@{respuesta.author.username}</span>
-                        <time dateTime={respuesta.createdAt.toISOString()}>
-                          {formatearTiempo(respuesta.createdAt)}
-                        </time>
-
-                        {respuesta.author.id === usuarioActualId && (
-                          <div className="ml-auto">
-                            <MenuOpciones
-                              etiquetaAria="Opciones de la respuesta"
-                              opciones={[
-                                {
-                                  etiqueta: "Editar",
-                                  deshabilitado: guardando,
-                                  onClick: () => {
-                                    setRespuestaEnEdicion(respuesta.id);
-                                    setContenidoRespuestaEditado(
-                                      respuesta.content,
-                                    );
-                                    setErrorEdicionRespuesta("");
-                                  },
+                      {comentario.author.id === usuarioActualId && (
+                        <div className="ml-auto">
+                          <MenuOpciones
+                            etiquetaAria="Opciones del comentario"
+                            opciones={[
+                              {
+                                etiqueta: "Editar",
+                                deshabilitado: guardando,
+                                onClick: () => {
+                                  setComentarioEnEdicion(comentario.id);
+                                  setContenidoEditado(comentario.content);
+                                  setErrorEdicion("");
                                 },
-                                {
-                                  etiqueta: "Eliminar",
-                                  peligroso: true,
-                                  deshabilitado: guardando,
-                                  onClick: () =>
-                                    setConfirmacion({
-                                      tipo: "respuesta",
-                                      comentarioId: comentario.id,
-                                      respuestaId: respuesta.id,
-                                    }),
-                                },
-                              ]}
-                            />
-                          </div>
-                        )}
-                      </div>
-
-                      {respuestaEnEdicion === respuesta.id ? (
-                        <div className="comentario-edicion">
-                          <textarea
-                            value={contenidoRespuestaEditado}
-                            onChange={(evento) =>
-                              setContenidoRespuestaEditado(
-                                evento.target.value,
-                              )
-                            }
-                            maxLength={2000}
-                            rows={3}
-                            aria-label="Editar respuesta"
-                            disabled={guardando}
+                              },
+                              {
+                                etiqueta: "Eliminar",
+                                peligroso: true,
+                                deshabilitado: guardando,
+                                onClick: () =>
+                                  setConfirmacion({
+                                    tipo: "comentario",
+                                    comentarioId: comentario.id,
+                                  }),
+                              },
+                            ]}
                           />
-
-                          {errorEdicionRespuesta && (
-                            <p role="alert">{errorEdicionRespuesta}</p>
-                          )}
-
-                          <div className="comentario-edicion-acciones">
-                            <button
-                              type="button"
-                              disabled={guardando}
-                              onClick={() => {
-                                setRespuestaEnEdicion(null);
-                                setContenidoRespuestaEditado("");
-                                setErrorEdicionRespuesta("");
-                              }}
-                            >
-                              Cancelar
-                            </button>
-
-                            <button
-                              type="button"
-                              disabled={
-                                guardando ||
-                                !contenidoRespuestaEditado.trim()
-                              }
-                              onClick={() =>
-                                guardarRespuesta(
-                                  comentario.id,
-                                  respuesta.id,
-                                )
-                              }
-                            >
-                              {guardando ? "Guardando..." : "Guardar"}
-                            </button>
-                          </div>
                         </div>
-                      ) : (
-                        <p><TextoConMenciones texto={respuesta.content} /></p>
                       )}
-                    </li>
-                  ))}
-                </ul>
-              )}
+                    </div>
 
-              <div>
-           <button
-             type="button"
-             onClick={() =>
-               setRespondiendoA((prev) =>
-                 prev === comentario.id ? null : comentario.id,
-               )
-             }
-             className="text-xs font-semibold text-[var(--muted)] hover:text-[var(--accent-strong)] bg-transparent border-0 p-0 cursor-pointer"
-           >
-             {respondiendoA === comentario.id
-               ? "Cancelar respuesta"
-               : "Responder"}
-           </button>
-         </div>
+                    {comentarioEnEdicion === comentario.id ? (
+                      <div className="comentario-edicion">
+                        <textarea
+                          value={contenidoEditado}
+                          onChange={(evento) =>
+                            setContenidoEditado(evento.target.value)
+                          }
+                          maxLength={2000}
+                          rows={3}
+                          aria-label="Editar comentario"
+                          disabled={guardando}
+                        />
 
-         {respondiendoA === comentario.id && (
-           <FormularioRespuesta
-             publicacionId={publicacionId}
-             comentarioId={comentario.id}
-             alResponder={() => setRespondiendoA(null)}
-           />
-         )}
-            </li>
-          ))}
-        </ul>
+                        {errorEdicion && <p role="alert">{errorEdicion}</p>}
+
+                        <div className="comentario-edicion-acciones">
+                          <button
+                            type="button"
+                            disabled={guardando}
+                            onClick={() => {
+                              setComentarioEnEdicion(null);
+                              setContenidoEditado("");
+                              setErrorEdicion("");
+                            }}
+                          >
+                            Cancelar
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={guardando || !contenidoEditado.trim()}
+                            onClick={() => guardarComentario(comentario.id)}
+                          >
+                            {guardando ? "Guardando..." : "Guardar"}
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <p>
+                        <TextoConMenciones texto={comentario.content} />
+                      </p>
+                    )}
+
+                    <div className="flex flex-wrap items-center gap-3">
+                      {comentario.replies.length > 0 && (
+                        <button
+                          type="button"
+                          aria-expanded={respuestasDesplegadas}
+                          onClick={() =>
+                            setRespuestasAbiertas((prev) => ({
+                              ...prev,
+                              [comentario.id]: !prev[comentario.id],
+                            }))
+                          }
+                          className="text-xs font-semibold text-[var(--accent)] hover:text-[var(--accent-strong)] bg-transparent border-0 p-0 cursor-pointer"
+                        >
+                          {respuestasDesplegadas
+                            ? `Ocultar ${comentario.replies.length} ${comentario.replies.length === 1 ? "respuesta" : "respuestas"}`
+                            : `Ver ${comentario.replies.length} ${comentario.replies.length === 1 ? "respuesta" : "respuestas"}`}
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRespondiendoA((prev) =>
+                            prev === comentario.id ? null : comentario.id,
+                          )
+                        }
+                        className="text-xs font-semibold text-[var(--muted)] hover:text-[var(--accent-strong)] bg-transparent border-0 p-0 cursor-pointer"
+                      >
+                        {respondiendoA === comentario.id
+                          ? "Cancelar respuesta"
+                          : "Responder"}
+                      </button>
+                    </div>
+
+                    {comentario.replies.length > 0 && respuestasDesplegadas && (
+                      <ul className="lista-respuestas">
+                        {comentario.replies.map((respuesta) => (
+                          <li
+                            key={respuesta.id}
+                            className="respuesta-comentario"
+                          >
+                            <div className="comentario-cabecera">
+                              <strong>{respuesta.author.displayName}</strong>
+                              <span>@{respuesta.author.username}</span>
+                              <time
+                                dateTime={respuesta.createdAt.toISOString()}
+                              >
+                                {formatearTiempo(respuesta.createdAt)}
+                              </time>
+
+                              {respuesta.author.id === usuarioActualId && (
+                                <div className="ml-auto">
+                                  <MenuOpciones
+                                    etiquetaAria="Opciones de la respuesta"
+                                    opciones={[
+                                      {
+                                        etiqueta: "Editar",
+                                        deshabilitado: guardando,
+                                        onClick: () => {
+                                          setRespuestaEnEdicion(respuesta.id);
+                                          setContenidoRespuestaEditado(
+                                            respuesta.content,
+                                          );
+                                          setErrorEdicionRespuesta("");
+                                        },
+                                      },
+                                      {
+                                        etiqueta: "Eliminar",
+                                        peligroso: true,
+                                        deshabilitado: guardando,
+                                        onClick: () =>
+                                          setConfirmacion({
+                                            tipo: "respuesta",
+                                            comentarioId: comentario.id,
+                                            respuestaId: respuesta.id,
+                                          }),
+                                      },
+                                    ]}
+                                  />
+                                </div>
+                              )}
+                            </div>
+
+                            {respuestaEnEdicion === respuesta.id ? (
+                              <div className="comentario-edicion">
+                                <textarea
+                                  value={contenidoRespuestaEditado}
+                                  onChange={(evento) =>
+                                    setContenidoRespuestaEditado(
+                                      evento.target.value,
+                                    )
+                                  }
+                                  maxLength={2000}
+                                  rows={3}
+                                  aria-label="Editar respuesta"
+                                  disabled={guardando}
+                                />
+
+                                {errorEdicionRespuesta && (
+                                  <p role="alert">{errorEdicionRespuesta}</p>
+                                )}
+
+                                <div className="comentario-edicion-acciones">
+                                  <button
+                                    type="button"
+                                    disabled={guardando}
+                                    onClick={() => {
+                                      setRespuestaEnEdicion(null);
+                                      setContenidoRespuestaEditado("");
+                                      setErrorEdicionRespuesta("");
+                                    }}
+                                  >
+                                    Cancelar
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    disabled={
+                                      guardando ||
+                                      !contenidoRespuestaEditado.trim()
+                                    }
+                                    onClick={() =>
+                                      guardarRespuesta(
+                                        comentario.id,
+                                        respuesta.id,
+                                      )
+                                    }
+                                  >
+                                    {guardando ? "Guardando..." : "Guardar"}
+                                  </button>
+                                </div>
+                              </div>
+                            ) : (
+                              <p>
+                                <TextoConMenciones texto={respuesta.content} />
+                              </p>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+
+                    {respondiendoA === comentario.id && (
+                      <FormularioRespuesta
+                        publicacionId={publicacionId}
+                        comentarioId={comentario.id}
+                        alResponder={() => {
+                          setRespondiendoA(null);
+                          setRespuestasAbiertas((prev) => ({
+                            ...prev,
+                            [comentario.id]: true,
+                          }));
+                        }}
+                      />
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          <FormularioComentario
+            publicacionId={publicacionId}
+            alCrearComentario={actualizarComentarios}
+          />
+
+          <ModalConfirmacion
+            abierto={confirmacion !== null}
+            titulo={
+              confirmacion?.tipo === "respuesta"
+                ? "Eliminar respuesta"
+                : "Eliminar comentario"
+            }
+            descripcion="¿Seguro que quieres eliminar este elemento? Esta acción no se puede deshacer."
+            textoConfirmar="Eliminar"
+            cargando={guardando}
+            onConfirmar={() => void confirmarEliminacion()}
+            onCancelar={() => setConfirmacion(null)}
+          />
+        </>
       )}
-
-      <FormularioComentario
-        publicacionId={publicacionId}
-        alCrearComentario={actualizarComentarios}
-      />
-
-      <ModalConfirmacion
-        abierto={confirmacion !== null}
-        titulo={
-          confirmacion?.tipo === "respuesta"
-            ? "Eliminar respuesta"
-            : "Eliminar comentario"
-        }
-        descripcion="¿Seguro que quieres eliminar este elemento? Esta acción no se puede deshacer."
-        textoConfirmar="Eliminar"
-        cargando={guardando}
-        onConfirmar={() => void confirmarEliminacion()}
-        onCancelar={() => setConfirmacion(null)}
-      />
     </section>
   );
 }

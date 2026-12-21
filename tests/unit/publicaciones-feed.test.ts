@@ -101,13 +101,38 @@ describe("consultarPublicacionesGuardadas", () => {
 
     const resultado = await consultarPublicacionesGuardadas("user-1");
 
-    expect(resultado).toEqual([{ id: "p-ok" }]);
+    expect(resultado).toEqual({
+      publicaciones: [{ id: "p-ok" }],
+      hayMas: false,
+    });
     expect(savedPostFindManyMock).toHaveBeenCalledWith(
       expect.objectContaining({
+        take: 21,
         where: {
           userId: "user-1",
           post: { authorId: { notIn: ["user-bloqueado"] } },
         },
+      }),
+    );
+  });
+
+  it("indica hayMas cuando existen más guardados que el límite", async () => {
+    userBlockFindManyMock.mockResolvedValue([]);
+    savedPostFindManyMock.mockResolvedValue([
+      { post: { id: "p1" } },
+      { post: { id: "p2" } },
+      { post: { id: "p3" } },
+    ]);
+
+    const resultado = await consultarPublicacionesGuardadas("user-1", 2);
+
+    expect(resultado).toEqual({
+      publicaciones: [{ id: "p1" }, { id: "p2" }],
+      hayMas: true,
+    });
+    expect(savedPostFindManyMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        take: 3,
       }),
     );
   });
