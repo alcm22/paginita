@@ -75,6 +75,9 @@ export default function AccesoPage() {
         </button>
 
         <p className="auth-footer">
+          <p className="auth-footer">
+          <Link href="/olvide-contrasena">¿Olvidaste tu contraseña?</Link>
+        </p>
           ¿Todavía no tienes cuenta?{" "}
           <Link href="/registro">Crear una cuenta</Link>
         </p>

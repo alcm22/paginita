@@ -34,6 +34,7 @@ model User {
   savedPosts             SavedPost[]
   blockedUsers           UserBlock[]     @relation("BlockerUsers")
   blockedByUsers         UserBlock[]     @relation("BlockedUsers")
+  passwordResetTokens    PasswordResetToken[]
 }
 
 model FriendRequest {
@@ -196,4 +197,18 @@ model UserBlock {
 
   @@unique([blockerId, blockedId])
   @@index([blockedId])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
 }

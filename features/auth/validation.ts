@@ -51,3 +51,22 @@ export const profileSchema = z.object({
     })
     .optional(),
 });
+
+export const forgotPasswordSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("Introduce un correo electrónico válido."),
+});
+
+export const resetPasswordSchema = z.object({
+  token: z
+    .string()
+    .trim()
+    .min(1, "El enlace de recuperación no es válido."),
+  password: z
+    .string()
+    .min(10, "La nueva contraseña debe tener al menos 10 caracteres.")
+    .max(128, "La nueva contraseña no puede superar los 128 caracteres."),
+});
